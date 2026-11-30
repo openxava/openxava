@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- jQuery UI upgraded to 1.14.2.
 - OpenXava core no longer uses the Style class, kept only for compatibility with existing custom editors.
 
 OpenXava 8.0.2 (2026-11-20)

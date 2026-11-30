@@ -108,6 +108,8 @@ public class ModulePageRenderer {
 
 		w.append("\t<script type=\"text/javascript\" src=\"").append(contextPath)
 			.append("/xava/js/jquery.js?ox=").append(version).append("\"></script>\n");
+		w.append("\t<script type=\"text/javascript\" nonce='").append(Nonces.get(request))
+			.append("'>jQuery.uiBackCompat = true;</script>\n");
 		w.append("\t<script type=\"text/javascript\" src=\"").append(contextPath)
 			.append("/xava/js/jquery-ui.js?ox=").append(version).append("\"></script>\n");
 		w.append("\t<script type=\"text/javascript\" src=\"").append(contextPath)
