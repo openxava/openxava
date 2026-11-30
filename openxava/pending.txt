@@ -1,0 +1,9 @@
+Pending quitar jQuery
+---------------------
+* Decidimos mover el quitar jQuery a la v9.
+* Decidimos no actualizar jQuery a la v4.0.0.
+* Quitamos ejemplos de jquery de customizing.
+- Buscar otra documentación que use jQuery. TMR ME QUEDÉ PARA HACER ESTO
+- ¿Modificar código de editores? Diría que no, es preferible que copien código
+    no recomendable y migren en la v9 a que tengamos que reescribir código
+    robusto. Esto es algo para la v9.
