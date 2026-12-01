@@ -128,7 +128,7 @@ Reglas generales para cada librería:
 |---|---|---|
 | 1.1 | TinyMCE 6.8.6 | Hecho |
 | 1.2 | PDF.js | Hecho (eliminado: los navegadores Android ya visualizan PDF de forma nativa) |
-| 1.3 | C3 0.4.11 | Pendiente |
+| 1.3 | C3 0.4.11 | Hecho |
 | 2.1 | Inputmask 5.0.9 | Pendiente |
 | 2.2 | FullCalendar 6.1.22 | Pendiente |
 | 3.1 | FilePond 4.32.12 | Pendiente |

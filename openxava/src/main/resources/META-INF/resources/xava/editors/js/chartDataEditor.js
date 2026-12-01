@@ -75,23 +75,18 @@ chartDataEditor.render = function(application, module, chartType, xavaChartPrefi
 			}		
 		}
 		else {
-			specification.data.x = 'x';
-			var index = 0;		
-			specification.data.columns[0]=['x'];
-			for (index = 0; index < columnCount; index++) {
+			var labels = [];
+			for (var rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+				labels.push($(idPrefix + "title_" + rowIndex).val());
+			}
+			specification.axis.x.type = 'category';
+			specification.axis.x.categories = labels;
+			for (var index = 0; index < columnCount; index++) {
 				var category = $(idPrefix + "dataset_" + index + "_title").val();
-				specification.data.columns[index + 1]=[];
-				var rowIndex = 0;
-				for (rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-					var label = $(idPrefix + "title_" + rowIndex).val();
-					if (index == 0) {
-						specification.data.columns[0][rowIndex + 1] = label;
-					}
-					if (rowIndex == 0) {
-						specification.data.columns[index + 1][0] = category;
-					}
+				specification.data.columns[index]=[category];
+				for (var rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 					var value = $(idPrefix + "dataset_" + index + "_value_" + rowIndex).val();
-					specification.data.columns[index + 1][rowIndex + 1]=new Number(value);
+					specification.data.columns[index][rowIndex + 1]=new Number(value);
 				}
 			}
 		} 
