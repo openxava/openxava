@@ -48,6 +48,9 @@ Reglas generales para cada librería:
   3. Solución completa: sustituir `R/js/pdfjs/` por el visor genérico de PDF.js ≥ 4.2.67 (preferiblemente la última
      versión estable, variante "legacy" para mayor compatibilidad de navegadores) y ajustar la URL del visor
      en ambas acciones si cambia la ruta. Mantener la validación de origen del parámetro `file`.
+- **Resolución adoptada**: eliminado. Chrome para Android (≥135, Android 12+) ya abre PDFs de forma nativa.
+  Se ha borrado `R/js/pdfjs/` y se han quitado las ramas `isAndroid()` de `GenerateReportAction` y
+  `JasperReportBaseAction`. En navegadores antiguos de Android el PDF se descargará en lugar de abrirse en línea.
 - **Riesgo**: bajo para usuarios (recurso interno, sin API pública).
 - **Pruebas**: `ReportTest`, `FamilyProductsReportTest` y similares; prueba manual en Android (o emulando user-agent Android)
   generando informe de lista en PDF y un informe Jasper.
@@ -124,7 +127,7 @@ Reglas generales para cada librería:
 | # | Librería | Estado |
 |---|---|---|
 | 1.1 | TinyMCE 6.8.6 | Hecho |
-| 1.2 | PDF.js | Pendiente |
+| 1.2 | PDF.js | Hecho (eliminado: los navegadores Android ya visualizan PDF de forma nativa) |
 | 1.3 | C3 0.4.11 | Pendiente |
 | 2.1 | Inputmask 5.0.9 | Pendiente |
 | 2.2 | FullCalendar 6.1.22 | Pendiente |

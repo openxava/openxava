@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- PDF.js viewer removed: Android now uses the browser native PDF support (CVE-2024-4367, CVE-2018-5158).
 - TinyMCE upgraded to 6.8.6, fixing three XSS vulnerabilities (CVE-2024-38356, CVE-2024-38357, CVE-2024-45801).
 - Documentation examples for custom editors and views use standard JavaScript instead of jQuery.
 - jQuery UI upgraded to 1.14.2.
