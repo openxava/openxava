@@ -819,11 +819,13 @@ allows using several modules in the same HTML page.
       <em>corporationEmployeeListEditor.js</em> in the <i>src/main/webapp/xava/editors/js</i> 
       folder of your project with the following content:<br>
       <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
-    $('.corporation-employee-list-select').off('change').change(function() {
-        openxava.executeAction(
-            $(this).data('application'), $(this).data('module'), 
-            false, false, 
-            'CorporationEmployee.filter', 'segment=' + this.value);
+    document.querySelectorAll('.corporation-employee-list-select').forEach(function(select) {
+        select.onchange = function() {
+            openxava.executeAction(
+                this.dataset.application, this.dataset.module,
+                false, false,
+                'CorporationEmployee.filter', 'segment=' + this.value);
+        };
     });
 });</code></pre>
       Note that this editor includes <em>listEditor.jsp</em> at the end. <em>listEditor.jsp</em>
@@ -1123,13 +1125,13 @@ String name;
 /*
 Here your initialization code for your editor.
 That is the things your usually put in onload JavaScript event
-or $(function() { ... }) of jQuery
+or in a DOMContentLoaded listener
 */
 ...
 });</code></pre>
       You see how using <em>openxava.addEditorInitFunction()</em> to register
-      an initialization function. The <em>onload</em> JavaScript event or <em>ready()</em>
-      event of jQuery does not work, because no page is loaded, instead the
+      an initialization function. The <em>onload</em> JavaScript event or the <em>DOMContentLoaded</em>
+      event does not work, because no page is loaded, instead the
       editor is generated in the server, loaded via AJAX and inserted in the
       already displayed page.<br>
       Since v4.8.1 you can also define a destroy function for your editor in
@@ -1166,14 +1168,14 @@ before each AJAX request from OpenXava.
     <div class="wiki" style="display: block;">
       <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
 	
-	$(".my-editor").click(function() {
+	document.querySelector('.my-editor').addEventListener('click', function() {
   		alert("Hello");
 	});
 	
 });
 </code></pre> </div>
-    <div class="wiki" style="display: block;">In this case we use jquery to
-      attach the event, but you can do it in any other way.</div>
+    <div class="wiki" style="display: block;">In this case we use standard
+      JavaScript to attach the event, but you can do it in any other way.</div>
     <div class="wiki" style="display: block;"><br>
     </div>
     <div class="wiki" style="display: block;">Since v7.3 <i>eval()</i> is not
@@ -1202,7 +1204,7 @@ before each AJAX request from OpenXava.
       <p>Example of use in a custom editor:</p>
       <div class="wiki" style="display: block;">
         <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
-    $(".my-save-button").click(function() {
+    document.querySelector('.my-save-button').addEventListener('click', function() {
         // Validation logic
         if (validData) {
             // Process data

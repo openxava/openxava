@@ -848,11 +848,13 @@ permite usar varios módulos en la misma página HTML.
       <em>empleadoCorporativoListEditor.js</em> en la carpeta <i>src/main/webapp/xava/editors/js</i> 
       de tu proyecto con el siguiente contenido:<br>
       <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
-    $('.empleado-corporativo-list-select').off('change').change(function() {
-        openxava.executeAction(
-            $(this).data('application'), $(this).data('module'), 
-            false, false, 
-            'EmpleadoCorporativo.filtrar', 'segmento=' + this.value);
+    document.querySelectorAll('.empleado-corporativo-list-select').forEach(function(select) {
+        select.onchange = function() {
+            openxava.executeAction(
+                this.dataset.application, this.dataset.module,
+                false, false,
+                'EmpleadoCorporativo.filtrar', 'segmento=' + this.value);
+        };
     });
 });</code></pre>
       Un detalle importante es que este editor incluye <em>listEditor.jsp</em>
@@ -1158,13 +1160,13 @@ String nombre;
  /*
  Aquí tu código de inicialización para tu editor.
  Es decir, las cosas que normalmente pondrías en el event onload de JavaScript
- o $(function() { ... }) de jQuery
+ o en un listener de DOMContentLoaded
  */
  ...
 });</code></pre>
       Vemos como usamos <em>openxava.addEditorInitFunction()</em> para
       registrar una función de inicialización. El evento JavaScript <em>onload</em>
-      o el evento <em>ready()</em> de jQuery no funciona, porque no se produce
+      o el evento <em>DOMContentLoaded</em> no funciona, porque no se produce
       carga de página, en vez de eso el editor se genera en el servidor, se
       carga vía AJAX y se inserta en la página que ya se estaba visualizando.<br>
       A partir de v4.8.1 puedes definir una función de destrucción para tu
@@ -1198,14 +1200,14 @@ antes de cada llamada AJAX de OpenXava.
         <div class="wiki" style="display: block;">
           <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
 	
-	$(".mi-editor").click(function() {
+	document.querySelector('.mi-editor').addEventListener('click', function() {
   		alert("Hola");
 	});
 	
 });
 </code></pre> </div>
-        <div class="wiki" style="display: block;">En este caso usamos jquery
-          para asociar el evento, pero puedes hacerlo de cualquier otra forma.</div>
+        <div class="wiki" style="display: block;">En este caso usamos JavaScript
+          estándar para asociar el evento, pero puedes hacerlo de cualquier otra forma.</div>
         <div class="wiki" style="display: block;"><br>
         </div>
         <div class="wiki" style="display: block;">La función <i>eval()</i> en
@@ -1240,7 +1242,7 @@ antes de cada llamada AJAX de OpenXava.
       <p>Ejemplo de uso en un editor personalizado:</p>
       <div class="wiki" style="display: block;">
         <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
-    $(".mi-boton-guardar").click(function() {
+    document.querySelector('.mi-boton-guardar').addEventListener('click', function() {
         // Lógica de validación
         if (datosValidos) {
             // Procesar datos
