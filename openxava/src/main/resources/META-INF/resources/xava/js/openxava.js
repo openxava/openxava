@@ -1143,6 +1143,7 @@ openxava.executeAction = function(application, module, confirmMessage, takesLong
 	if (openxava.isSubmitNeeded(form)) { 
 		if (!openxava.submitting) {  
 			openxava.submitting = true;
+			openxava.addCsrfToken(form);
 			form.submit(); 
 		} 
 	} 
@@ -1215,6 +1216,13 @@ openxava.getFormValue = function(ele) {
 
 openxava.isSubmitNeeded = function(form) {		
 	return form.enctype=="multipart/form-data";
+}
+
+openxava.addCsrfToken = function(form) {
+	var token = openxava.getCookieValue("XSRF-TOKEN");
+	if (token != null) { 
+		form.action += (form.action.indexOf("?") < 0? "?": "&") + "_csrf=" + encodeURIComponent(token);
+	}
 }
 
 openxava.onBlur = function(application, module, property) {
@@ -1737,6 +1745,11 @@ openxava.filterList = function(filterValues) {
 	openxava.executeAction(app, module, '', false, 'List.filter');
 };
 
+openxava.getCookieValue = function(name) {
+	var match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+	return match ? decodeURIComponent(match[2]) : null;
+};
+
 openxava.post = function(url, params, callback) {
 	var fullUrl = url.indexOf("://") >= 0 ? url : openxava.contextPath + url;
 	var fetchOptions = {
@@ -1748,6 +1761,8 @@ openxava.post = function(url, params, callback) {
 		},
 		body: params
 	};
+	var xsrfToken = openxava.getCookieValue("XSRF-TOKEN");
+	if (xsrfToken) fetchOptions.headers["X-XSRF-TOKEN"] = xsrfToken;
 	fetch(fullUrl, fetchOptions)
 		.then(function(response) {
 			if (!response.ok) {
