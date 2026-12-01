@@ -847,17 +847,14 @@ permite usar varios módulos en la misma página HTML.
       por lo que hay que añadir el código JavaScript en un archivo separado. Crea un archivo 
       <em>empleadoCorporativoListEditor.js</em> en la carpeta <i>src/main/webapp/xava/editors/js</i> 
       de tu proyecto con el siguiente contenido:<br>
-      <pre><code class="language-javascript">function empleadoCorporativoFiltroChange() {
-    openxava.executeAction(
-        this.dataset.application, this.dataset.module,
-        false, false,
-        'EmpleadoCorporativo.filtrar', 'segmento=' + this.value);
-}
-
-openxava.addEditorInitFunction(function() {
+      <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
     document.querySelectorAll('.empleado-corporativo-list-select').forEach(function(select) {
-        select.removeEventListener('change', empleadoCorporativoFiltroChange);
-        select.addEventListener('change', empleadoCorporativoFiltroChange);
+        select.onchange = function() {
+            openxava.executeAction(
+                this.dataset.application, this.dataset.module,
+                false, false,
+                'EmpleadoCorporativo.filtrar', 'segmento=' + this.value);
+        };
     });
 });</code></pre>
       Un detalle importante es que este editor incluye <em>listEditor.jsp</em>

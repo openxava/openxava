@@ -818,17 +818,14 @@ allows using several modules in the same HTML page.
       so you have to add the JavaScript code in a separate file. Create a file 
       <em>corporationEmployeeListEditor.js</em> in the <i>src/main/webapp/xava/editors/js</i> 
       folder of your project with the following content:<br>
-      <pre><code class="language-javascript">function corporationEmployeeFilterChange() {
-    openxava.executeAction(
-        this.dataset.application, this.dataset.module,
-        false, false,
-        'CorporationEmployee.filter', 'segment=' + this.value);
-}
-
-openxava.addEditorInitFunction(function() {
+      <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
     document.querySelectorAll('.corporation-employee-list-select').forEach(function(select) {
-        select.removeEventListener('change', corporationEmployeeFilterChange);
-        select.addEventListener('change', corporationEmployeeFilterChange);
+        select.onchange = function() {
+            openxava.executeAction(
+                this.dataset.application, this.dataset.module,
+                false, false,
+                'CorporationEmployee.filter', 'segment=' + this.value);
+        };
     });
 });</code></pre>
       Note that this editor includes <em>listEditor.jsp</em> at the end. <em>listEditor.jsp</em>

@@ -221,14 +221,15 @@ manager.registerAction("Cards.loadMoreCards"); // ADD THIS LINE
 %&gt;
 
 &lt;script &lt;xava:nonce/&gt;&gt;
-if ($("#xava_loading_more_elements").is(":visible")) {
-	$(window).scroll(function () {
-		if ($("#xava_loading_more_elements").is(":visible")) {
-			if($(document).height() &lt;= $(window).scrollTop() + $(window).height() + 1) { 		
+var loadingMore = document.getElementById('xava_loading_more_elements');
+if (loadingMore && loadingMore.offsetParent !== null) {
+	window.onscroll = function () {
+		if (loadingMore.offsetParent !== null) {
+			if (document.documentElement.scrollHeight &lt;= window.scrollY + window.innerHeight + 1) {
 				openxava.executeAction('&lt;%=request.getParameter("application")%&gt;', '&lt;%=request.getParameter("module")%&gt;', false, false, 'Cards.loadMoreCards');
 			}
 		}
-	});
+	};
 }
 &lt;/script&gt;</code></pre>
     
@@ -683,16 +684,18 @@ assertActions(bottomActions);</code></pre>
     </p>
     
     <pre><code class="language-javascript">openxava.addEditorInitFunction(function() {
-	$('.ox-card').off('click').click(function() {
-		openxava.executeAction(openxava.lastApplication, openxava.lastModule, false, false, 
-			$(this).data('action'), "row=" + $(this).data('row'));
+	document.querySelectorAll('.ox-card').forEach(function(card) {
+		card.onclick = function() {
+			openxava.executeAction(openxava.lastApplication, openxava.lastModule, false, false,
+				this.dataset.action, "row=" + this.dataset.row);
+		};
 	});
 });
 </code></pre>
     
     <p>
       Notice how we use the class, <i>.ox-card</i> in this case, to add the
-      event using JavaScript code. We also use <i>data()</i> to retrieve the
+      event using JavaScript code. We also use <i>dataset</i> to retrieve the
       values of the <i>data</i> attributes we've stored in the HTML element.
       This code is secure because it is downloaded from the server hosting the
       application.
