@@ -219,8 +219,23 @@ uploadEditor.resizeHeightWhenAddOrProcess = function(input) {
     if ($(input).attr("class").includes("xava_upload ox-file") && $('.ox-element-collection').find('.filepond--root').length !== 0) {
         idSelector = "#" + input.id;
         classSelector = idSelector + " > .filepond--list-scroller";
-        var splittedFileName = $(idSelector).find('legend').text().split(".");
-        if (splittedFileName.length > 1 && (uploadEditor.imgList.includes(splittedFileName[splittedFileName.length - 1].toUpperCase()))) {
+        var fileName = "";
+        var isImage = false;
+        var pond = FilePond.find(input);
+        if (pond) {
+            var pondFiles = pond.getFiles();
+            if (pondFiles.length > 0) {
+                var lastFile = pondFiles[pondFiles.length - 1];
+                fileName = lastFile.filename || "";
+                if (lastFile.file && lastFile.file.type && lastFile.file.type.indexOf("image") === 0) isImage = true;
+            }
+        }
+        if (fileName === "") fileName = $(idSelector).find('legend').text();
+        if (!isImage) {
+            var splittedFileName = fileName.split(".");
+            isImage = splittedFileName.length > 1 && uploadEditor.imgList.includes(splittedFileName[splittedFileName.length - 1].toUpperCase());
+        }
+        if (isImage) {
             $(idSelector).removeClass("ox-element-collection-add-new");
             $(classSelector).css("height", "");
             $(classSelector).addClass("ox-element-collection-image-scroll");

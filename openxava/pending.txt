@@ -1,0 +1,12 @@
+Pending (for humans)
+--------------------
+Manual tests:
+- CardsTest.txt
+- ChartsTest.txt
+- CoordinatesTest.txt
+- DiscussionTest.txt
+- LayoutTest.txt
+- ScrollingTest.txt
+- StyleTest.txt
+- TooltipTest.txt
+* UploadTest.txt

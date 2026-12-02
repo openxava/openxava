@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- FilePond upgraded to 4.32.15, with plugins file-validate-type 1.2.9 and image-preview 4.6.12.
 - FullCalendar upgraded to 6.1.22.
 - Inputmask upgraded to 5.0.9.
 - C3 chart library upgraded to 0.4.11, fixing a XSS vulnerability in tooltips (CVE-2016-1000240).

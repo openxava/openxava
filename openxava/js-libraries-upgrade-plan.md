@@ -131,7 +131,7 @@ Reglas generales para cada librería:
 | 1.3 | C3 0.4.11 | Hecho |
 | 2.1 | Inputmask 5.0.9 | Hecho |
 | 2.2 | FullCalendar 6.1.22 | Hecho |
-| 3.1 | FilePond 4.32.12 | Pendiente |
+| 3.1 | FilePond 4.32.15 | Hecho |
 | 3.2 | jsTree 3.3.17 | Pendiente |
 | 3.3 | flatpickr 4.6.13 | Pendiente |
 | 3.4 | Leaflet 1.9.4 | Pendiente |
