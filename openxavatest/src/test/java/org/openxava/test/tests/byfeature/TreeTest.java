@@ -301,8 +301,8 @@ public class TreeTest extends WebDriverTestBase{
 	
 	private void expandNode(WebDriver driver, String id) throws InterruptedException {
 		WebElement liElement = driver.findElement(By.id(id));
-		String expanded = liElement.getAttribute("aria-expanded");
-		if (expanded.equals("false")) {
+		String expanded = liElement.findElement(By.cssSelector("a.jstree-anchor")).getAttribute("aria-expanded");
+		if ("false".equals(expanded)) {
 			WebElement liIcon = liElement.findElement(By.cssSelector("i.jstree-icon.jstree-ocl"));
 			liIcon.click();
 		}

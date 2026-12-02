@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- jsTree upgraded to 3.3.17.
 - FilePond upgraded to 4.32.15, with plugins file-validate-type 1.2.9 and image-preview 4.6.12.
 - FullCalendar upgraded to 6.1.22.
 - Inputmask upgraded to 5.0.9.
