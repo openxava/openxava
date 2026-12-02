@@ -30,7 +30,7 @@ public class ModulePageRenderer {
 	public static String render(HttpServletRequest request, HttpServletResponse response) throws Exception {
 		Servlets.setCharacterEncoding(request, response);
 
-		request.setAttribute("style", Style.getInstance(request));
+		request.setAttribute("style", Style.getInstance());
 
 		Messages errors = new Messages();
 		request.setAttribute("errors", errors);
