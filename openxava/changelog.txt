@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- Tooltips modernized: compact typography, softer colors, smaller arrow, subtler border in dark mode.
 - Leaflet upgraded to 1.9.4.
 - flatpickr upgraded to 4.6.13.
 - jsTree upgraded to 3.3.17.
