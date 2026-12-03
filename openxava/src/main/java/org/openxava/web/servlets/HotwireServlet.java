@@ -478,7 +478,7 @@ public class HotwireServlet extends BaseServlet {
                 if (!"/xava/".equals(this.baseFolder)) {
                     request.setAttribute("xava.renderOverride", true);
                 }
-                request.setAttribute("style", org.openxava.web.style.Style.getInstance(request));
+                request.setAttribute("style", org.openxava.web.style.Style.getInstance());
                 Requests.partialInit(request, application, module);
 
                 setPageReloadedLastTime(false);
