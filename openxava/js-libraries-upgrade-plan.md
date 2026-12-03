@@ -134,4 +134,4 @@ Reglas generales para cada librería:
 | 3.1 | FilePond 4.32.15 | Hecho |
 | 3.2 | jsTree 3.3.17 | Hecho |
 | 3.3 | flatpickr 4.6.13 | Hecho |
-| 3.4 | Leaflet 1.9.4 | Pendiente |
+| 3.4 | Leaflet 1.9.4 | Hecho |
