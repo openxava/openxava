@@ -94,7 +94,8 @@
 	/* Dialogs */
 	--dialog-backdrop-background: rgba(0, 0, 0, 0.55);
 
-	--tooltip-background: var(--my-darker);
+	--tooltip-background: var(--my-lightdark);
+	--tooltip-border: rgba(255, 255, 255, 0.1);
 
 	/* List */
 	--list-background: var(--my-dark);
@@ -148,7 +149,6 @@
 
 .ui-tooltip {
 	background: var(--tooltip-background) !important;
-	box-shadow: none !important;
 }
 
 .ox-popup-menu {

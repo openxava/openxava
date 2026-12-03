@@ -291,10 +291,10 @@
 			rgba(0, 0, 0, 0.4)
 		) var(--icons-list-background);	
 	
-	--tooltip-background: black;
+	--tooltip-background: #262b33;
 	--tooltip-arrow-after-shadow: black;
 	--tooltip-color: white;
-	--tooltip-border: white;	
+	--tooltip-border: transparent;	
 
 	--descriptions-list-handle-color: var(--list-row-action-color);
 	--descriptions-list-handle-hover-color: var(--list-row-action-hover-color);	
@@ -4374,47 +4374,47 @@ div[id$="_Index__view"] .ox-list-title {
 }
 
 .ui-tooltip {
-	padding: 10px 20px;
+	padding: 6px 12px;
 	color: var(--tooltip-color) !important; 
 	border-radius: var(--radius-md);
-	font-weight: bold;
-	font-size: var(--font-size-md);
-	box-shadow: var(--elevation-1);  
+	font-weight: normal;
+	font-size: var(--font-size-sm);
+	box-shadow: var(--elevation-2);
 }
 
 .arrow {
 	pointer-events: none;  
-	width: 23px;
-	height: 26px;
+	width: 16px;
+	height: 18px;
 	overflow: hidden;
 	position: absolute;
 	left: 0px;
-	margin-left: -33px;
-	bottom: calc(30% - 5px);
+	margin-left: -23px;
+	bottom: calc(30% - 4px);
 }
 
 .arrow.top {
-	top: 16px;
+	top: 11px;
 	bottom: auto;
 }
 
 .arrow.left {
-	left: 10px;
+	left: 7px;
 }
 
 .arrow:after {
 	content: "";
 	position: absolute;
-	left: 20px;
-	top: -2px;
-	width: 25px;
-	height: 25px;
-	box-shadow: 6px 5px 9px -9px var(--tooltip-arrow-after-shadow); 
+	left: 14px;
+	top: -1px;
+	width: 17px;
+	height: 17px;
+	box-shadow: 4px 4px 7px -7px var(--tooltip-arrow-after-shadow); 
 	transform: rotate(135deg);
 }
 
 .arrow.top:after {
-	bottom: 20px;
+	bottom: 14px;
 	top: auto;
 }
 
