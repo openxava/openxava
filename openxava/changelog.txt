@@ -1,6 +1,15 @@
 Change Log for OpenXava project
 ===============================
 
+- Leaflet upgraded to 1.9.4.
+- flatpickr upgraded to 4.6.13.
+- jsTree upgraded to 3.3.17.
+- FilePond upgraded to 4.32.15, with plugins file-validate-type 1.2.9 and image-preview 4.6.12.
+- FullCalendar upgraded to 6.1.22.
+- Inputmask upgraded to 5.0.9.
+- C3 chart library upgraded to 0.4.11, fixing a XSS vulnerability in tooltips (CVE-2016-1000240).
+- PDF.js viewer removed: Android now uses the browser native PDF support (CVE-2024-4367, CVE-2018-5158).
+- TinyMCE upgraded to 6.8.6, fixing three XSS vulnerabilities (CVE-2024-38356, CVE-2024-38357, CVE-2024-45801).
 - Documentation examples for custom editors and views use standard JavaScript instead of jQuery.
 - jQuery UI upgraded to 1.14.2.
 - OpenXava core no longer uses the Style class, kept only for compatibility with existing custom editors.
