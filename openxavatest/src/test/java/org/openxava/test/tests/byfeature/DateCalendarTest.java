@@ -116,7 +116,7 @@ public class DateCalendarTest extends WebDriverTestBase {
             firstIconElement.click();
         }
         Thread.sleep(500);
-        List<WebElement> spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[@class='flatpickr-day ' and text()='8']"));
+        List<WebElement> spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[normalize-space(@class)='flatpickr-day' and text()='8']"));
         if (!spanElements.isEmpty()) {
             WebElement firstSpanElement = spanElements.get(0);
             firstSpanElement.click();
@@ -233,7 +233,7 @@ public class DateCalendarTest extends WebDriverTestBase {
         select.selectByValue("eq_comparator");
         assertTrue(getDriver().findElements(By.cssSelector(".ox-date-calendar.xava_date")).size() == 1); // only one left
     }
-    
+
     @Test
     public void testDate_DataChangedMessage_tabBlurWorkProperly_onChange() throws Exception {
         goModule("Order");
@@ -685,10 +685,10 @@ public class DateCalendarTest extends WebDriverTestBase {
 		//i for more than one calendar in same view, 0 for unique calendar
 		List<WebElement> spanElements;
 		if (day.equals("today")) {
-			spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[@class='flatpickr-day selected']"));
+			spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[normalize-space(@class)='flatpickr-day selected']"));
 		} else {
 			int dayNumber = Integer.valueOf(day);
-			spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[@class='flatpickr-day ' and text()='" + dayNumber + "']"));
+			spanElements = getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[normalize-space(@class)='flatpickr-day' and text()='" + dayNumber + "']"));
 		}
 		if (!spanElements.isEmpty()) {
 		    WebElement spanElement = spanElements.get(i);
@@ -700,13 +700,13 @@ public class DateCalendarTest extends WebDriverTestBase {
 	private void selectNextDay(int i) throws InterruptedException {
 		//i for more than one calendar in same view, 0 for unique calendar
 		openCalendar(i);
-		int daySelected = Integer.valueOf(getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[@class='flatpickr-day selected']")).get(i).getText());
+		int daySelected = Integer.valueOf(getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[normalize-space(@class)='flatpickr-day selected']")).get(i).getText());
 		selectDate(i, String.valueOf(daySelected+1));
 	}
 	
 	private void selectToday(int i) throws InterruptedException {
 		openCalendar(i);
-		int daySelected = Integer.valueOf(getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[@class='flatpickr-day today']")).get(i).getText());
+		int daySelected = Integer.valueOf(getDriver().findElements(By.xpath("//div[@class='dayContainer']//span[normalize-space(@class)='flatpickr-day today']")).get(i).getText());
 		selectDate(i, String.valueOf(daySelected));
 	}
 	
