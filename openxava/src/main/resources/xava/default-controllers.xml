@@ -162,6 +162,8 @@ here that you want to override.
 	<controller name="SignIn">
 		<action name="init" on-init="true" hidden="true"  			
 			class="com.openxava.naviox.actions.InitSignInAction"/>
+		<action name="consumeSignInError" on-each-request="true" hidden="true"
+			class="com.openxava.naviox.actions.ConsumeSignInErrorAction"/>
 		<action name="signIn"  			
 			class="com.openxava.naviox.actions.SignInAction"/>			
 	</controller>
