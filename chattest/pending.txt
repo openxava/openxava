@@ -1,0 +1,5 @@
+Pending for humans: Creación vía chat (tmr)
+-------------------------------------------
+- Preguntar al chat : ¿qué puedo hacer? para ver si incluye creación.
+    - Preguntarle explícitamente si se pueden crear registros.
+- ¿Cambiar el inductor para que indique creación?
