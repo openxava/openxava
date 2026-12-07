@@ -6,7 +6,7 @@ Pending Type to Convert (tmr)
     - El tab provider JDBC (que es el único caso) ya no existe.
 * Decidimos no poner casos extra para probar en openxavatest.
     - Probar Convert es cosa de Hibernate no nuestra.
-- Nos quedamos actualizando documentación.
+* Nos quedamos actualizando documentación.
     * mapping_en/es.html usa Convert en lugar de Type para el caso básico
         y con Type para casos avanzados no soportados por Convert.
     * Poner el conversor de la doc en openxavatest cambiando el type para regions
@@ -14,4 +14,4 @@ Pending Type to Convert (tmr)
         para este caso, pero lo seguimos probando para muchos otros.
         Además, probar Type es algo que debe hacer Hibernate no nosotros.
         Por eso, cambiar en lugar de añadir.
-    - Revisar usos en model_en.html que menciona el hilo.
+    * Revisar usos en model_en.html que menciona el hilo.
