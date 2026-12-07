@@ -5,7 +5,6 @@ import java.util.*;
 import jakarta.persistence.*;
 import jakarta.persistence.Entity;
 
-import org.hibernate.annotations.Type;
 import org.openxava.annotations.*;
 
 /**
@@ -74,7 +73,7 @@ public class Seller {
 	@ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="BOSS")
 	private Seller boss;
 
-	@Stereotype("REGIONS") @Type(org.openxava.test.types.RegionsType.class)
+	@Stereotype("REGIONS") @Convert(converter = org.openxava.test.converters.RegionsConverter.class)
 	@Editor(forViews="RegionsWithCheckBoxes", value="RegionsWithCheckBoxes")
 	private String [] regions;
 	

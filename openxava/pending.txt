@@ -7,11 +7,9 @@ Pending Type to Convert (tmr)
 * Decidimos no poner casos extra para probar en openxavatest.
     - Probar Convert es cosa de Hibernate no nuestra.
 - Nos quedamos actualizando documentación.
-    - Acabamos de generar un nuevo mapping_en/es.html con Convert en lugar
-        de Type para el caso básico y con Type para casos avanzados no
-        soportados por Convert.
-        TMR ME QUEDÉ POR AQUÍ: REVISAR mapping CON DETALLE. Ver hilo de la IA.
-    - Poner el conversor de la doc en openxavatest cambiando el type para regions
+    * mapping_en/es.html usa Convert en lugar de Type para el caso básico
+        y con Type para casos avanzados no soportados por Convert.
+    * Poner el conversor de la doc en openxavatest cambiando el type para regions
         Así nos aseguramos que el código está bien. Dejamos de probar Type
         para este caso, pero lo seguimos probando para muchos otros.
         Además, probar Type es algo que debe hacer Hibernate no nosotros.
