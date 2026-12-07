@@ -168,7 +168,6 @@ private Collection&lt;Direccion&gt; casasVacaciones;</code></pre>
 @AttributeOverride(name="poblacion", column=@Column("DIR_POB"))
 @AttributeOverride(name="pais", column=@Column("DIR_PAIS"))
 private Direccion direccion;</code></pre>
-private Direccion direccion;</code></pre>
       Si no usamos <em>@AttributeOverride</em> se asumen valores por defectos.<br>
       <h2 id="toc6"><a name="Mapeo objeto/relacional-Conversion+de+tipo"></a>Conversión de tipo</h2>
       La conversión de tipos entre Java y la base de datos relacional es un trabajo de la implementación de JPA (OpenXava usa Hibernate por defecto). Normalmente, la conversión de tipos por defecto es buena para la mayoría de los casos, pero si trabajamos con bases de datos legadas quizás necesitemos algunos de los trucos que aquí se muestran.<br>

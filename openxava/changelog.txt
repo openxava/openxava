@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- Type conversion documentation uses standard JPA @Convert for basic cases instead of Hibernate UserType.
 - Tooltips modernized: compact typography, softer colors, smaller arrow, subtler border in dark mode.
 - Leaflet upgraded to 1.9.4.
 - flatpickr upgraded to 4.6.13.
