@@ -166,53 +166,28 @@ private Address address;</code></pre>
 
         class="wiki_link_ext" href="http://www.hibernate.org/" rel="nofollow">Hibernate</a> documentation.<br>
       <h3 id="toc7"><a name="Object/relational mapping-Type conversion-Property conversion"></a>Property conversion</h3>
-      When the type of a Java property and the type of its corresponding column in DB do not match you need to write a Hibernate Type in order to do your custom type conversion.<br>
-      For example, if you have a property of type <em>String []</em>, and you want to store its value concatenating it in a single table column of VARCHAR type. Then you must declare the conversion for your property in this way:<br>
-<pre><code class="language-java">@Type(org.openxava.test.types.RegionsType.class)
-private String [] regions;</code></pre>
-      The conversion logic in <em>RegionsType</em> is:<br>
-<pre><code class="language-java">package org.openxava.test.types;
+      When the type of a Java property and the type of its corresponding column in DB do not match you need a custom type conversion. The standard JPA way is writing an <em>AttributeConverter</em> and applying it with <em>@Convert</em>.<br>
+      For example, if you have a property of type <em>String []</em>, and you want to store its value concatenating it in a single table column of VARCHAR type. First write the converter:<br>
+<pre><code class="language-java">package org.openxava.test.converters;
 
-import java.io.*;
-import java.sql.*;
+import jakarta.persistence.*;
 
-import org.hibernate.type.SqlTypes;
-import org.hibernate.type.descriptor.WrapperOptions;
-import org.hibernate.usertype.*;
-import org.openxava.util.*;
-
-/**
- *
- * @author Javier Paniza
- * @since 8.0
- */
-public class RegionsType implements UserType&lt;String[]&gt; { // 1
+@Converter
+public class RegionsConverter implements AttributeConverter&lt;String[], String&gt; {
 
     @Override
-    public int getSqlType() {
-        return SqlTypes.VARCHAR;
+    public String convertToDatabaseColumn(String[] value) { // 1
+        if (value == null) return "";
+        StringBuffer dbValue = new StringBuffer();
+        for (int i = 0; i &lt; value.length; i++) {
+            dbValue.append(value[i]);
+        }
+        return dbValue.toString();
     }
 
     @Override
-    public Class&lt;String[]&gt; returnedClass() {
-        return String[].class;
-    }
-
-    @Override
-    public boolean equals(String[] x, String[] y) {
-        return Is.equal(x, y);
-    }
-
-    @Override
-    public int hashCode(String[] x) {
-        return x == null ? 0 : x.hashCode();
-    }
-
-    @Override
-    public String[] nullSafeGet(ResultSet rs, int position, WrapperOptions options) throws SQLException { // 2
-        Object o = rs.getObject(position);
-        if (o == null) return new String[0];
-        String dbValue = (String) o;
+    public String[] convertToEntityAttribute(String dbValue) { // 2
+        if (dbValue == null) return new String[0];
         String [] javaValue = new String [dbValue.length()];
         for (int i = 0; i &lt; javaValue.length; i++) {
             javaValue[i] = String.valueOf(dbValue.charAt(i));
@@ -220,50 +195,22 @@ public class RegionsType implements UserType&lt;String[]&gt; { // 1
         return javaValue;
     }
 
-    @Override
-    public void nullSafeSet(PreparedStatement st, String[] value, int index, WrapperOptions options) throws SQLException { // 3
-        if (value == null) {
-            st.setString(index, "");
-            return;
-        }
-        StringBuffer dbValue = new StringBuffer();
-        for (int i = 0; i &lt; value.length; i++) {
-            dbValue.append(value[i]);
-        }
-        st.setString(index, dbValue.toString());
-    }
-
-    @Override
-    public String[] deepCopy(String[] value) {
-        return value == null ? null : value.clone();
-    }
-
-    @Override
-    public boolean isMutable() {
-        return true;
-    }
-
-    @Override
-    public Serializable disassemble(String[] value) {
-        return value;
-    }
-
-    @Override
-    public String[] assemble(Serializable cached, Object owner) {
-        return (String[]) cached;
-    }
-
-    @Override
-    public String[] replace(String[] original, String[] target, Object owner) {
-        return original;
-    }
-
 }</code></pre>
-      The type converter has to implement <em><a class="wiki_link_ext"
+      The converter has to implement <em><a class="wiki_link_ext"
+
+          href="https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/attributeconverter"
+
+          rel="nofollow">jakarta.persistence.AttributeConverter</a></em>. The method <em>convertToDatabaseColumn</em> (1) converts the Java value to the database value, and <em>convertToEntityAttribute</em> (2) does the reverse conversion. Note how simple it is compared to a Hibernate <em>UserType</em>: just two methods with direct object-to-object conversion, with no JDBC code.<br>
+      Then apply the converter to your property with <em>@Convert</em>:<br>
+<pre><code class="language-java">@Convert(converter = RegionsConverter.class)
+private String [] regions;</code></pre>
+      If you annotate the converter with <em>@Converter(autoApply = true)</em> it applies automatically to all the properties of type <em>String []</em>, without the need of <em>@Convert</em> in each property.<br>
+      <h4>Hibernate types for configurable conversions</h4>
+      Standard JPA converters cannot be configured per property. If your conversion logic needs parameters, you have to use a Hibernate <em><a class="wiki_link_ext"
 
           href="https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/usertype/UserType.html"
 
-          rel="nofollow">org.hibernate.usertype.UserType</a></em> (1). The main methods are <em>nullSafeGet</em> (2) for read from database and to convert to Java, and <em>nullSafeSet</em> (3) for writing the Java value into database.<br>
+          rel="nofollow">UserType</a></em> instead. Writing your own <em>UserType</em> is an advanced Hibernate topic you can learn in <a class="wiki_link_ext" href="http://www.hibernate.org/" rel="nofollow">Hibernate</a> documentation.<br>
       OpenXava has generic Hibernate type converters in the <em><a class="wiki_link_ext"
 
           href="http://www.openxava.org/OpenXavaDoc/apidocs/org/openxava/types/package-summary.html"

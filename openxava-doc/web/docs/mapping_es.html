@@ -168,7 +168,6 @@ private Collection&lt;Direccion&gt; casasVacaciones;</code></pre>
 @AttributeOverride(name="poblacion", column=@Column("DIR_POB"))
 @AttributeOverride(name="pais", column=@Column("DIR_PAIS"))
 private Direccion direccion;</code></pre>
-private Direccion direccion;</code></pre>
       Si no usamos <em>@AttributeOverride</em> se asumen valores por defectos.<br>
       <h2 id="toc6"><a name="Mapeo objeto/relacional-Conversion+de+tipo"></a>Conversión de tipo</h2>
       La conversión de tipos entre Java y la base de datos relacional es un trabajo de la implementación de JPA (OpenXava usa Hibernate por defecto). Normalmente, la conversión de tipos por defecto es buena para la mayoría de los casos, pero si trabajamos con bases de datos legadas quizás necesitemos algunos de los trucos que aquí se muestran.<br>
@@ -176,104 +175,51 @@ private Direccion direccion;</code></pre>
 
         class="wiki_link_ext" href="http://www.hibernate.org/" rel="nofollow">Hibernate</a>.<br>
       <h3 id="toc7"><a name="Mapeo objeto/relacional-Conversion+de+tipo-Conversion+de+propiedad"></a>Conversión de propiedad</h3>
-      Cuando el tipo de una propiedad Java y el tipo de su columna correspondiente en la base de datos no coincide necesitamos escribir un <em>Hibernate Type</em> para poder hacer nuestra conversión de tipo personalizada.<br>
-      Por ejemplo, si tenemos una propiedad de tipo <em>String []</em>, y queremos almacenar su valor concatenándolo en una sola columna de base de datos de tipo VARCHAR. Entonces tenemos que declarar la conversión para nuestra propiedad de esta manera:<br>
-<pre><code class="language-java">@Type(org.openxava.test.types.RegionesType.class)
-private String [] regiones;</code></pre>
-      La lógica de conversión en RegionesType es:<br>
-<pre><code class="language-java">package org.openxava.test.types;
+      Cuando el tipo de una propiedad Java y el tipo de su columna correspondiente en la base de datos no coincide necesitamos una conversión de tipo personalizada. La vía estándar de JPA es escribir un <em>AttributeConverter</em> y aplicarlo con <em>@Convert</em>.<br>
+      Por ejemplo, si tenemos una propiedad de tipo <em>String []</em>, y queremos almacenar su valor concatenándolo en una sola columna de base de datos de tipo VARCHAR. Primero escribimos el conversor:<br>
+<pre><code class="language-java">package org.openxava.test.conversores;
 
-import java.sql.*;
-import java.util.*;
+import jakarta.persistence.*;
 
-import org.hibernate.usertype.*;
-import org.hibernate.engine.spi.*;
-import org.openxava.util.*;
-
-/**
- * @author Javier Paniza
- */
-public class RegionesType implements UserType&lt;String[]&gt; { // 1
+@Converter
+public class ConversorRegiones implements AttributeConverter&lt;String[], String&gt; {
 
     @Override
-    public int getSqlType() {
-        return Types.VARCHAR;
-    }
-
-    @Override
-    public Class&lt;String[]&gt; returnedClass() {
-        return String[].class;
-    }
-
-    @Override
-    public boolean equals(String[] obj1, String[] obj2) {
-        return Arrays.equals(obj1, obj2);
-    }
-
-    @Override
-    public int hashCode(String[] obj) {
-        return Arrays.hashCode(obj);
-    }
-
-    @Override
-    public String[] nullSafeGet(ResultSet resultSet, int columnIndex, WrapperOptions options) // 2
-        throws SQLException
-    {
-        String o = resultSet.getString(columnIndex);
-        if (o == null) return new String[0];
-        String [] javaValue = new String [o.length()];
-        for (int i = 0; i &lt; javaValue.length; i++) {
-            javaValue[i] = String.valueOf(o.charAt(i));
-        }
-        return javaValue;
-    }
-
-    @Override
-    public void nullSafeSet(PreparedStatement ps, String[] value, int index, WrapperOptions options) // 3
-        throws SQLException
-    {
-        if (value == null) {
-            ps.setString(index, "");
-            return;
-        }
+    public String convertToDatabaseColumn(String[] value) { // 1
+        if (value == null) return "";
         StringBuffer dbValue = new StringBuffer();
         for (int i = 0; i &lt; value.length; i++) {
             dbValue.append(value[i]);
         }
-        ps.setString(index, dbValue.toString());
+        return dbValue.toString();
     }
 
     @Override
-    public String[] deepCopy(String[] value) {
-        return value == null?null:value.clone();
-    }
-
-    @Override
-    public boolean isMutable() {
-        return true;
-    }
-
-    @Override
-    public Serializable disassemble(String[] value) {
-        return value;
-    }
-
-    @Override
-    public String[] assemble(Serializable cached, Object owner) {
-        return (String[]) cached;
-    }
-
-    @Override
-    public String[] replace(String[] original, String[] target, Object owner) {
-        return original;
+    public String[] convertToEntityAttribute(String dbValue) { // 2
+        if (dbValue == null) return new String[0];
+        String [] javaValue = new String [dbValue.length()];
+        for (int i = 0; i &lt; javaValue.length; i++) {
+            javaValue[i] = String.valueOf(dbValue.charAt(i));
+        }
+        return javaValue;
     }
 
 }</code></pre>
-      El conversor de tipo ha de implementar <em><a class="wiki_link_ext"
+      El conversor ha de implementar <em><a class="wiki_link_ext"
+
+          href="https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/attributeconverter"
+
+          rel="nofollow">jakarta.persistence.AttributeConverter</a></em>. El método <em>convertToDatabaseColumn</em> (1) convierte el valor Java al valor de base de datos, y <em>convertToEntityAttribute</em> (2) hace la conversión inversa. Fíjate en lo simple que es comparado con un <em>UserType</em> de Hibernate: solo dos métodos con conversión directa de objeto a objeto, sin código JDBC.<br>
+      Después aplicamos el conversor a nuestra propiedad con <em>@Convert</em>:<br>
+<pre><code class="language-java">@Convert(converter = ConversorRegiones.class)
+private String [] regiones;</code></pre>
+      Si anotamos el conversor con <em>@Converter(autoApply = true)</em> se aplica automáticamente a todas las propiedades de tipo <em>String []</em>, sin necesidad de poner <em>@Convert</em> en cada propiedad.<br>
+      <h4>Tipos Hibernate para conversiones configurables</h4>
+      Los conversores estándar de JPA no se pueden configurar por propiedad. Si nuestra lógica de conversión necesita parámetros, tenemos que usar un <em><a class="wiki_link_ext"
 
           href="https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/usertype/UserType.html"
 
-          rel="nofollow">org.hibernate.usertype.UserType</a></em> (1). Los métodos principales son <em>nullSafeGet</em> (2) para leer de la base de datos y convertir a Java, y <em>nullSafeSet</em> (3) para escribir el valor Java en la base de datos.<br>
+          rel="nofollow">UserType</a></em> de Hibernate en su lugar. Escribir nuestro propio <em>UserType</em> es un tema avanzado de Hibernate que podemos aprender en la documentación de <a class="wiki_link_ext" href="http://www.hibernate.org/" rel="nofollow">Hibernate</a>.<br>
       OpenXava tiene conversores de tipo de Hibernate genéricos en el paquete <em><a
 
           class="wiki_link_ext" href="http://www.openxava.org/OpenXavaDoc/apidocs/org/openxava/types/package-summary.html"
