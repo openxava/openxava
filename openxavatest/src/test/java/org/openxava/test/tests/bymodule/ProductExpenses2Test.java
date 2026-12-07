@@ -68,11 +68,11 @@ public class ProductExpenses2Test extends ModuleTestBase {
 	    assertTrue(iconDown.isDisplayed());
 	    assertFalse(iconUp.isDisplayed());
 	    iconDown.click();
-		Thread.sleep(50); 
+		getWebClient().waitForBackgroundJavaScriptStartingBefore(10000); 
 	    assertFalse(iconDown.isDisplayed());
 	    assertTrue(iconUp.isDisplayed());	    
 	    iconUp.click();
-		Thread.sleep(50); 
+		getWebClient().waitForBackgroundJavaScriptStartingBefore(10000); 
 	    assertTrue(iconDown.isDisplayed());
 	    assertFalse(iconUp.isDisplayed());
 	}
