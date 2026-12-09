@@ -1,7 +1,7 @@
 Pending for humans: Creación vía chat (tmr)
 -------------------------------------------
-- TMR ME QUEDÉ PARA EMPEZAR EL PLAN, RECIÉN CREADO. USAR EL CHAT QUE YA TENEMOS,
-    PERO CAMBIANDO DE LLM.
 - Preguntar al chat : ¿qué puedo hacer? para ver si incluye creación.
     - Preguntarle explícitamente si se pueden crear registros.
+- Probar chatCreateDataAvailable en xava.properties manualmente.
 - ¿Cambiar el inductor para que indique creación?
+- ¿Cambiar descripción en openxava.org?

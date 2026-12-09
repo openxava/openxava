@@ -150,6 +150,8 @@ es global (`xava.properties`).
   - nueva subsección *"Creating data"* / *"Crear datos"* en *Features*, después de *Modifying data*;
   - nueva sección `chatCreateDataAvailable` en *Configuration*, y añadirla a la tabla de contenidos;
   - mencionar en la introducción que también se pueden crear datos.
+- `openxava-doc/web/docs/customizing_en.html` y `customizing_es.html`:
+  - añadir nuevas propiedades de XavaPreferences.
 - `openxava/changelog.txt`: entrada en inglés y en presente, al principio de la lista.
 
 ## Pendiente para la 8.1.1 (fuera del alcance)
