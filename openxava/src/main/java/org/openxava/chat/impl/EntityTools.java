@@ -82,7 +82,7 @@ public class EntityTools extends BaseEntityTools {
 	 * @param entity The entity name (e.g., "Customer", "Invoice", "Product")
 	 * @return A list of property names available for the entity
 	 */
-	@Tool("Get the list of available properties for an entity. Use this before building conditions to know which property names you can use wrapped in ${}.")
+	@Tool("Get the list of available properties for an entity. Use this before building conditions to know which property names you can use wrapped in ${}. Each property may be annotated with (required) if it is mandatory and (has default value) if it is filled automatically when not specified on creation.")
 	public List<String> getEntityProperties(
 			@P("The entity name, e.g. Customer, Invoice, Product. Get valid names from getAvailableEntities()") String entity) {
 		long startTime = System.currentTimeMillis();
@@ -91,7 +91,10 @@ public class EntityTools extends BaseEntityTools {
 			Tab tab = getTab(entity);
 			List<String> properties = new ArrayList<>();
 			for (org.openxava.model.meta.MetaProperty p : tab.getMetaProperties()) {
-				properties.add(p.getQualifiedName());
+				StringBuilder sb = new StringBuilder(p.getQualifiedName());
+				if (p.isRequired()) sb.append(" (required)");
+				if (p.hasDefaultValueCalculator()) sb.append(" (has default value)");
+				properties.add(sb.toString());
 			}
 			log.debug("[TOOL] getEntityProperties(entity=" + entity + ") returning: " + properties);
 			log.debug("[TOOL] getEntityProperties() took " + (System.currentTimeMillis() - startTime) + " ms");

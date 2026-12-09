@@ -16,7 +16,7 @@ public class ChatTest extends WebDriverTestBase {
 
     @Override
     protected boolean isHeadless() {
-        return true;
+        return false; // tmr
     }
 
     @Override
@@ -445,7 +445,7 @@ public class ChatTest extends WebDriverTestBase {
         String[] originalCategories = { "Cars", "Bikes", "Software", "Books" };
         int rows = 7;
         for (int i = 0; i < rows; i++) {
-            String name = getValueInList(i, 1);
+            String name = getValueInList(i, 0);
             boolean original = false;
             for (String originalName : originalCategories) {
                 if (originalName.equals(name)) original = true;

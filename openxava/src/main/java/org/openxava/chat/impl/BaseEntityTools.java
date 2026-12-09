@@ -202,10 +202,20 @@ public abstract class BaseEntityTools {
 	protected FilteredValues filterAndConvertValues(View view, MetaModel metaModel, Map<String, Object> values) {
 		Map<String, Object> editableValues = new HashMap<>();
 		List<String> skippedFields = new ArrayList<>();
-		Map<String, Object> membersInView = view.getMembersNames();
+		// getMembersNamesWithHidden() also includes hidden members and the editable
+		// properties of collection totals (e.g. taxPercentage in Invoice), both
+		// legitimately editable from the module UI
+		Map<String, Object> membersInView = view.getMembersNamesWithHidden();
 		
 		for (Map.Entry<String, Object> entry : values.entrySet()) {
 			String propertyName = entry.getKey();
+			
+			// Collections are not supported: they are not editable properties
+			if (metaModel.containsMetaCollection(propertyName)) {
+				skippedFields.add(propertyName + " (collections not supported)");
+				log.debug("[TOOL] filterAndConvertValues() - Skipping " + propertyName + ": collections not supported");
+				continue;
+			}
 			
 			// Check if property is in the view
 			if (!membersInView.containsKey(propertyName)) {

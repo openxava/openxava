@@ -44,7 +44,7 @@ public class EntityCreateTools extends BaseEntityTools {
 	 * @param valuesJson A JSON object with the field names and their values
 	 * @return A confirmation message with the created key or error description
 	 */
-	@Tool("Create a new record of an entity. Use this when the user asks to create/add a new customer, invoice, product, etc. The values parameter is a JSON object where keys are property names and values are the values to set. RULES: 1) For manual keys (like Customer.number) if the user does not provide the key, calculate the next one using findEntitiesByCondition or ask the user. 2) For generated keys (entities with an 'id' property, UUID or auto-increment), do NOT send the key. 3) For references use a nested JSON object with the hiddenKey of the referenced entity, e.g. {\"category\": {\"id\": \"abc123\"}}, obtained with findEntitiesByCondition. 4) Use ISO format yyyy-MM-dd for dates. 5) If the user does not provide enough required data and has not left the decision to you (e.g. 'your choice'), ask the user instead of inventing data. 6) Collections (like invoice details) are not supported.")
+	@Tool("Create a new record of an entity. Use this when the user asks to create/add a new customer, invoice, product, etc. The values parameter is a JSON object where keys are property names and values are the values to set. RULES: 1) For manual keys (like Customer.number) if the user does not provide the key, calculate the next one using findEntitiesByCondition or ask the user. 2) For generated keys (entities with an 'id' property, UUID or auto-increment), do NOT send the key. 3) For references use a nested JSON object with the hiddenKey of the referenced entity, e.g. {\"category\": {\"id\": \"abc123\"}}, obtained with findEntitiesByCondition. 4) Use ISO format yyyy-MM-dd for dates. 5) Do NOT send properties annotated with (has default value) unless the user specifies a value, they are calculated automatically. 6) When in doubt TRY the creation instead of asking: if a required property is missing, validation fails and you get an error telling exactly what is missing, then ask the user or fix it and retry. Only ask preventively for data with no default that the user clearly must decide (e.g. the customer of an invoice). Never invent data unless the user leaves the decision to you (e.g. 'your choice'). 7) Collections (like invoice details) are not supported; create the header record anyway and mention it.")
 	public String createEntity(
 			@P("The entity name, e.g. Customer, Invoice, Product") String entity, 
 			@P("JSON object with property names and their values, e.g. {\"name\": \"New Name\", \"email\": \"new@email.com\"}") String valuesJson) {
@@ -104,6 +104,7 @@ public class EntityCreateTools extends BaseEntityTools {
 			if (value == null) continue;
 			if (value instanceof String && ((String) value).isEmpty()) continue;
 			if (value instanceof Map && ((Map<?, ?>) value).isEmpty()) continue;
+			if (value instanceof Collection && ((Collection<?>) value).isEmpty()) continue;
 			target.put(entry.getKey(), value);
 		}
 	}
