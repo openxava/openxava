@@ -140,7 +140,7 @@ es global (`xava.properties`).
 - Subir el código común sin cambiar el comportamiento. Comprobar que `testModifyData` y `testFilterList` siguen
   pasando.
 
-### Fase 4: `EntityCreateTools` y `ChatServiceImpl`
+### Fase 4: `EntityCreateTools` y `ChatServiceImpl` — HECHA
 
 - Implementar `createEntity`, registrarla y ajustar el prompt. Ejecutar `testCreateData`.
 
