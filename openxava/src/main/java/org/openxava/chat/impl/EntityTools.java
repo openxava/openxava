@@ -274,10 +274,6 @@ public class EntityTools extends BaseEntityTools {
 		return result;
 	}
 	
-	private void setupWindowId() {
-		context.cleanCurrentWindowId();
-	}
-	
 	public String getCurrentModuleContext() {
 		try {
 			setupWindowId();

@@ -10,6 +10,8 @@ import org.json.JSONObject;
 import org.openxava.application.meta.*;
 import org.openxava.component.MetaComponent;
 import org.openxava.controller.*;
+import org.openxava.model.meta.MetaModel;
+import org.openxava.model.meta.MetaProperty;
 import org.openxava.tab.Tab;
 import org.openxava.util.XavaResources;
 import org.openxava.view.View;
@@ -32,6 +34,7 @@ public abstract class BaseEntityTools {
 	protected String application;
 	protected Map<String, Tab> tabs = new HashMap<>();
 	protected Map<String, View> views = new HashMap<>();
+	protected boolean refreshUINeeded = false;
 	
 	/**
 	 * Constructor that receives the ModuleContext, HttpSession and application name.
@@ -149,6 +152,144 @@ public abstract class BaseEntityTools {
 	protected Map<String, Object> toMap(String json) {
 		if (json == null || json.isBlank()) return Collections.emptyMap();
 		return new JSONObject(json).toMap();
+	}
+	
+	/**
+	 * Parses a String value to the correct type for the property.
+	 * Handles ISO date format (yyyy-MM-dd) as fallback for dates since LLMs typically use this format.
+	 * 
+	 * @since 8.1
+	 */
+	protected Object parseValue(MetaProperty metaProperty, String value) throws Exception {
+		try {
+			return metaProperty.parse(value);
+		} catch (Exception ex) {
+			// If standard parsing fails, try ISO format for date types
+			Class<?> type = metaProperty.getType();
+			if (java.time.LocalDate.class.isAssignableFrom(type)) {
+				return java.time.LocalDate.parse(value); // ISO format yyyy-MM-dd
+			}
+			if (java.util.Date.class.isAssignableFrom(type)) {
+				java.time.LocalDate localDate = java.time.LocalDate.parse(value);
+				return java.sql.Date.valueOf(localDate);
+			}
+			throw ex;
+		}
+	}
+	
+	/**
+	 * Result of filtering and converting values: the converted values and the skipped fields.
+	 * 
+	 * @since 8.1
+	 */
+	protected static class FilteredValues {
+		public final Map<String, Object> values;
+		public final List<String> skippedFields;
+		
+		public FilteredValues(Map<String, Object> values, List<String> skippedFields) {
+			this.values = values;
+			this.skippedFields = skippedFields;
+		}
+	}
+	
+	/**
+	 * Filters out the members that are not in the view or are not editable, and converts
+	 * the String values to the correct type using parseValue. Values that are maps
+	 * (references) are not passed through parseValue.
+	 * 
+	 * @since 8.1
+	 */
+	protected FilteredValues filterAndConvertValues(View view, MetaModel metaModel, Map<String, Object> values) {
+		Map<String, Object> editableValues = new HashMap<>();
+		List<String> skippedFields = new ArrayList<>();
+		Map<String, Object> membersInView = view.getMembersNames();
+		
+		for (Map.Entry<String, Object> entry : values.entrySet()) {
+			String propertyName = entry.getKey();
+			
+			// Check if property is in the view
+			if (!membersInView.containsKey(propertyName)) {
+				skippedFields.add(propertyName + " (not in view)");
+				log.debug("[TOOL] filterAndConvertValues() - Skipping " + propertyName + ": not present in view");
+				continue;
+			}
+			
+			// Check if property is editable
+			if (!view.isEditable(propertyName)) {
+				skippedFields.add(propertyName + " (read-only)");
+				log.debug("[TOOL] filterAndConvertValues() - Skipping " + propertyName + ": read-only field");
+				continue;
+			}
+			
+			editableValues.put(propertyName, entry.getValue());
+		}
+		
+		// Convert String values to the correct type using parseValue
+		Map<String, Object> convertedValues = new HashMap<>();
+		for (Map.Entry<String, Object> entry : editableValues.entrySet()) {
+			String propertyName = entry.getKey();
+			Object value = entry.getValue();
+			
+			if (value instanceof String) {
+				try {
+					MetaProperty metaProperty = metaModel.getMetaProperty(propertyName);
+					value = parseValue(metaProperty, (String) value);
+				} catch (Exception ex) {
+					// If parsing fails, keep the original value
+					log.debug("[TOOL] filterAndConvertValues() - Could not parse property " + propertyName + ": " + ex.getMessage());
+				}
+			}
+			
+			log.debug("[TOOL] filterAndConvertValues() - Key: " + propertyName + 
+				", Value: " + value + 
+				", Class: " + (value != null ? value.getClass() : "null"));
+			convertedValues.put(propertyName, value);
+		}
+		
+		return new FilteredValues(convertedValues, skippedFields);
+	}
+	
+	/**
+	 * Returns true if a UI refresh is needed and resets the flag.
+	 * 
+	 * @since 8.1
+	 */
+	public boolean consumeRefreshUINeeded() {
+		boolean result = refreshUINeeded;
+		refreshUINeeded = false;
+		return result;
+	}
+	
+	/**
+	 * Cleans the current window id so the module context reads the current module.
+	 * 
+	 * @since 8.1
+	 */
+	protected void setupWindowId() {
+		context.cleanCurrentWindowId();
+	}
+	
+	/**
+	 * Returns the name of the module the user is currently viewing, or null if none.
+	 * 
+	 * @since 8.1
+	 */
+	protected String getCurrentModuleName() {
+		setupWindowId();
+		Modules modules = (Modules) session.getAttribute("modules");
+		if (modules == null) return null;
+		return modules.getCurrentModuleName();
+	}
+	
+	/**
+	 * Returns the ModuleManager of the module the user is currently viewing, or null if none.
+	 * 
+	 * @since 8.1
+	 */
+	protected ModuleManager getCurrentModuleManager() {
+		String currentModuleName = getCurrentModuleName();
+		if (currentModuleName == null) return null;
+		return (ModuleManager) context.get(application, currentModuleName, "manager");
 	}
 	
 	/**

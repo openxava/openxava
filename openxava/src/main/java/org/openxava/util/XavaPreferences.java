@@ -533,5 +533,17 @@ public class XavaPreferences {
 	public boolean isChatModifyDataAvailable() {
 		return "true".equalsIgnoreCase(getProperties().getProperty("chatModifyDataAvailable", "true").trim());
 	}
+	
+	/**
+	 * If chatCreateDataAvailable is not defined it takes the value of chatModifyDataAvailable,
+	 * so installations with modification disabled do not start allowing creation on upgrade.
+	 * 
+	 * @since 8.1
+	 */
+	public boolean isChatCreateDataAvailable() {
+		String value = getProperties().getProperty("chatCreateDataAvailable");
+		if (value == null) return isChatModifyDataAvailable();
+		return "true".equalsIgnoreCase(value.trim());
+	}
 
 }

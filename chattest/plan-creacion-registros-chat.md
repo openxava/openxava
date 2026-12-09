@@ -111,7 +111,7 @@ Descripción de la herramienta para el LLM:
 
 ## Fases
 
-### Fase 1: tests (`ChatTest`)
+### Fase 1: tests (`ChatTest`) — HECHA
 
 Nuevo `testCreateData`, que deja la base de datos como estaba al terminar. Los registros creados se borran desde la
 UI.
@@ -131,11 +131,11 @@ UI.
 El caso `chatCreateDataAvailable=false` con `chatModifyDataAvailable=true` se probará a mano, porque la configuración
 es global (`xava.properties`).
 
-### Fase 2: `XavaPreferences`
+### Fase 2: `XavaPreferences` — HECHA
 
 - `isChatCreateDataAvailable()`.
 
-### Fase 3: refactorización de `BaseEntityTools` y `EntityModifyTools`
+### Fase 3: refactorización de `BaseEntityTools` y `EntityModifyTools` — HECHA
 
 - Subir el código común sin cambiar el comportamiento. Comprobar que `testModifyData` y `testFilterList` siguen
   pasando.

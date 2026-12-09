@@ -8,7 +8,6 @@ import org.apache.commons.logging.*;
 import org.openxava.controller.*;
 import org.openxava.model.MapFacade;
 import org.openxava.model.meta.MetaModel;
-import org.openxava.model.meta.MetaProperty;
 import org.openxava.view.View;
 
 import dev.langchain4j.agent.tool.P;
@@ -25,8 +24,6 @@ public class EntityModifyTools extends BaseEntityTools {
 	
 	private static Log log = LogFactory.getLog(EntityModifyTools.class);
 
-	private boolean refreshUINeeded = false;
-	
 	/**
 	 * Constructor that receives the ModuleContext, HttpSession and application name.
 	 * 
@@ -68,32 +65,12 @@ public class EntityModifyTools extends BaseEntityTools {
 			String modelName = view.getModelName();
 			MetaModel metaModel = MetaModel.get(modelName);
 			
-			// Filter out fields that are not editable or not present in the view
-			Map<String, Object> editableValues = new HashMap<>();
-			List<String> skippedFields = new ArrayList<>();
-			Map<String, Object> membersInView = view.getMembersNames();
+			// Filter out fields that are not editable or not present in the view, and convert values
+			FilteredValues filtered = filterAndConvertValues(view, metaModel, values);
+			Map<String, Object> convertedValues = filtered.values;
+			List<String> skippedFields = filtered.skippedFields;
 			
-			for (Map.Entry<String, Object> entry : values.entrySet()) {
-				String propertyName = entry.getKey();
-				
-				// Check if property is in the view
-				if (!membersInView.containsKey(propertyName)) {
-					skippedFields.add(propertyName + " (not in view)");
-					log.debug("[TOOL] updateEntity() - Skipping " + propertyName + ": not present in view");
-					continue;
-				}
-				
-				// Check if property is editable
-				if (!view.isEditable(propertyName)) {
-					skippedFields.add(propertyName + " (read-only)");
-					log.debug("[TOOL] updateEntity() - Skipping " + propertyName + ": read-only field");
-					continue;
-				}
-				
-				editableValues.put(propertyName, entry.getValue());
-			}
-			
-			if (editableValues.isEmpty()) {
+			if (convertedValues.isEmpty()) {
 				String message = "ERROR: No editable fields to update.";
 				if (!skippedFields.isEmpty()) {
 					message += " Skipped fields: " + skippedFields;
@@ -102,34 +79,12 @@ public class EntityModifyTools extends BaseEntityTools {
 				return message;
 			}
 			
-			// Convert String values to the correct type using MetaProperty.parse()
-			Map<String, Object> convertedValues = new HashMap<>();
-			for (Map.Entry<String, Object> entry : editableValues.entrySet()) {
-				String propertyName = entry.getKey();
-				Object value = entry.getValue();
-				
-				if (value instanceof String) {
-					try {
-						MetaProperty metaProperty = metaModel.getMetaProperty(propertyName);
-						value = parseValue(metaProperty, (String) value);
-					} catch (Exception ex) {
-						// If parsing fails, keep the original value
-						log.debug("[TOOL] updateEntity() - Could not parse property " + propertyName + ": " + ex.getMessage());
-					}
-				}
-				
-				log.debug("[TOOL] updateEntity() - Key: " + propertyName + 
-					", Value: " + value + 
-					", Class: " + (value != null ? value.getClass() : "null"));
-				convertedValues.put(propertyName, value);
-			}
-			
 			MapFacade.setValues(modelName, key, convertedValues);
 			
 			// Mark that UI needs refresh
 			refreshUINeeded = true;
 			
-			String result = "Successfully updated " + editableValues.size() + " field(s) in " + entity + ": " + editableValues.keySet();
+			String result = "Successfully updated " + convertedValues.size() + " field(s) in " + entity + ": " + convertedValues.keySet();
 			if (!skippedFields.isEmpty()) {
 				result += ". Skipped fields: " + skippedFields;
 			}
@@ -143,36 +98,6 @@ public class EntityModifyTools extends BaseEntityTools {
 			log.debug("[TOOL] updateEntity() took " + (System.currentTimeMillis() - startTime) + " ms");
 			return errorMessage;
 		}
-	}
-	
-	/**
-	 * Parses a String value to the correct type for the property.
-	 * Handles ISO date format (yyyy-MM-dd) as fallback for dates since LLMs typically use this format.
-	 */
-	private Object parseValue(MetaProperty metaProperty, String value) throws Exception {
-		try {
-			return metaProperty.parse(value);
-		} catch (Exception ex) {
-			// If standard parsing fails, try ISO format for date types
-			Class<?> type = metaProperty.getType();
-			if (java.time.LocalDate.class.isAssignableFrom(type)) {
-				return java.time.LocalDate.parse(value); // ISO format yyyy-MM-dd
-			}
-			if (java.util.Date.class.isAssignableFrom(type)) {
-				java.time.LocalDate localDate = java.time.LocalDate.parse(value);
-				return java.sql.Date.valueOf(localDate);
-			}
-			throw ex;
-		}
-	}
-	
-	/**
-	 * Returns true if a UI refresh is needed (after an update) and resets the flag.
-	 */
-	public boolean consumeRefreshUINeeded() {
-		boolean result = refreshUINeeded;
-		refreshUINeeded = false;
-		return result;
 	}
 	
 }
