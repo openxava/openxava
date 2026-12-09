@@ -16,7 +16,7 @@ public class ChatTest extends WebDriverTestBase {
 
     @Override
     protected boolean isHeadless() {
-        return false; // tmr
+        return true;
     }
 
     @Override
@@ -487,7 +487,7 @@ public class ChatTest extends WebDriverTestBase {
         goModule("Product");
         clickNewConversation();
         
-        sendChatMessage("Create a new product with number 66, description TESTCAR, unit price 30000, in the Cars category");
+        sendChatMessage("Create a new product with number 66, description TESTCAR, unit price 30000, in the Cars category and Available state");
         waitForChatResponse();
         
         setConditionValue("66", 0);
@@ -496,7 +496,7 @@ public class ChatTest extends WebDriverTestBase {
         assertValueInList(0, 1, "TESTCAR");
         
         execute("List.viewDetail", "row=0");
-        assertDescriptionValue("category", "Cars");
+        assertDescriptionValue("category.id", "Cars");
         
         execute("CRUD.delete"); // To leave the database as it was
         execute("Mode.list");
