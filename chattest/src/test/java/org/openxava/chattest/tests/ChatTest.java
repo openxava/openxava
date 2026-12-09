@@ -400,6 +400,165 @@ public class ChatTest extends WebDriverTestBase {
         assertValueInList(0, 3, "Boomgaardstraat, 17");
     }
     
+    public void testCreateData() throws Exception {
+        assertCreateWithManualKey();
+        assertCreateSeveralFromAnotherModule();
+        assertCreateWithDefaultValues();
+        assertCreateWithReference();
+        assertCreateOnlyEditableFields();
+        assertCreateInDetailModeDoesNotRefresh();
+        assertCreateMissingRequired();
+    }
+    
+    private void assertCreateWithManualKey() throws Exception {
+        goModule("Customer");
+        assertListRowCount(9);
+        
+        sendChatMessage("Create a new customer called JUAN");
+        waitForChatResponse();
+        Thread.sleep(500); // Wait for the list refresh
+        
+        assertListRowCount(10);
+        assertValueInList(9, 0, "10");
+        assertValueInList(9, 1, "JUAN");
+        
+        execute("CRUD.deleteRow", "row=9"); // To leave the database as it was
+        assertListRowCount(9);
+    }
+    
+    private void assertCreateSeveralFromAnotherModule() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        assertListRowCount(9);
+        
+        // We are in the Customer list, so the UI should not change
+        sendChatMessage("Add 3 new product categories of your choice");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(9);
+        
+        goModule("Category");
+        assertListRowCount(7);
+        
+        // Delete the 3 new categories, the ones that are not the original ones
+        String[] originalCategories = { "Cars", "Bikes", "Software", "Books" };
+        int rows = 7;
+        for (int i = 0; i < rows; i++) {
+            String name = getValueInList(i, 1);
+            boolean original = false;
+            for (String originalName : originalCategories) {
+                if (originalName.equals(name)) original = true;
+            }
+            if (!original) {
+                execute("CRUD.deleteRow", "row=" + i);
+                i--; // Rows shift up after deletion
+                rows--;
+            }
+        }
+        assertListRowCount(4);
+    }
+    
+    private void assertCreateWithDefaultValues() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        int year = java.time.LocalDate.now().getYear();
+        
+        sendChatMessage("Create a new invoice for customer number 1");
+        waitForChatResponse();
+        
+        setConditionValue(String.valueOf(year), 0);
+        execute("List.filter");
+        assertListRowCount(1);
+        
+        execute("List.viewDetail", "row=0");
+        java.time.LocalDate today = java.time.LocalDate.now();
+        String expectedDate = today.getMonthValue() + "/" + today.getDayOfMonth() + "/" + today.getYear();
+        assertValue("date", expectedDate);
+        assertValue("taxPercentage", "21");
+        
+        execute("CRUD.delete"); // To leave the database as it was
+        execute("Mode.list");
+        clearListCondition();
+    }
+    
+    private void assertCreateWithReference() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        sendChatMessage("Create a new product with number 66, description TESTCAR, unit price 30000, in the Cars category");
+        waitForChatResponse();
+        
+        setConditionValue("66", 0);
+        execute("List.filter");
+        assertListRowCount(1);
+        assertValueInList(0, 1, "TESTCAR");
+        
+        execute("List.viewDetail", "row=0");
+        assertDescriptionValue("category", "Cars");
+        
+        execute("CRUD.delete"); // To leave the database as it was
+        execute("Mode.list");
+        clearListCondition();
+        assertListRowCount(10);
+    }
+    
+    private void assertCreateOnlyEditableFields() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // city is read-only, so it should not be set even if requested
+        sendChatMessage("Create a new customer called PEDRO with city Madrid");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(10);
+        execute("List.viewDetail", "row=9");
+        assertValue("name", "PEDRO");
+        assertValue("city", "");
+        
+        execute("CRUD.delete"); // To leave the database as it was
+        execute("Mode.list");
+        assertListRowCount(9);
+    }
+    
+    private void assertCreateInDetailModeDoesNotRefresh() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        execute("List.viewDetail", "row=0");
+        assertValue("name", "Wim Mertens");
+        
+        // Creating while in detail mode should not refresh/change the displayed record
+        sendChatMessage("Create a new customer called MANUEL");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValue("number", "1");
+        assertValue("name", "Wim Mertens");
+        
+        execute("Mode.list");
+        assertListRowCount(10);
+        execute("CRUD.deleteRow", "row=9"); // To leave the database as it was
+        assertListRowCount(9);
+    }
+    
+    private void assertCreateMissingRequired() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        // Not enough data, the chat should ask instead of creating
+        sendChatMessage("Create a product");
+        String response = waitForChatResponse();
+        assertTrue("Response should ask for more data, but was: " + response, 
+            response.contains("?"));
+        
+        sendChatMessage("How many products do I have now?");
+        response = waitForChatResponse();
+        assertTrue("Response should contain '11' but was: " + response, response.contains("11"));
+    }
+    
     private void assertNotCoveredByChatPanel(String id) {
         WebDriver driver = getDriver();
         try {
