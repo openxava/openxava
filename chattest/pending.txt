@@ -1,4 +1,5 @@
 Pending for humans: Creación vía chat (tmr)
 -------------------------------------------
-- ¿Cambiar el inductor para que indique creación? TMR ME QUEDÉ PARA HACER ESTO Y DESPUÉS YA LA FASE 5
+
 - ¿Cambiar descripción en openxava.org?
+- Lanzar ChatTest otra vez para finalizar.
