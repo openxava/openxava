@@ -145,7 +145,13 @@ abstract public class WebDriverTestBase extends TestCase {
         String[] actionS = action.split("\\.");
         WebElement button = driver.findElement
                 (By.id("ox_chattest_" + moduleName + "__" + actionS[0] + "___" + actionS[1]));
-        button.click();
+        try {
+            button.click();
+        } catch (ElementNotInteractableException ex) { // Includes ElementClickInterceptedException
+            // The chat panel can overlay the button bar, use JS click as fallback
+            JavascriptExecutor executor = (JavascriptExecutor) driver;
+            executor.executeScript("arguments[0].click();", button);
+        }
         acceptInDialogJS(driver);
         wait(driver);
         //if back to CalendarView, need add another wait after this method

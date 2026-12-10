@@ -35,6 +35,13 @@
 	<div style="margin-left: 1em;"><a href="#chat-ia">Chat IA</a></div>
 	<div style="margin-left: 2em;"><a href="#introduccion">Introducción</a></div>
 	<div style="margin-left: 2em;"><a href="#caracteristicas">Características para usuarios finales</a></div>
+	<div style="margin-left: 3em;"><a href="#consultar-datos">Consultar datos</a></div>
+	<div style="margin-left: 3em;"><a href="#filtrar-listas">Filtrar listas</a></div>
+	<div style="margin-left: 3em;"><a href="#modificar-datos">Modificar datos</a></div>
+	<div style="margin-left: 3em;"><a href="#crear-datos">Crear datos (nuevo en v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#soporte-multilingue">Soporte multilingüe</a></div>
+	<div style="margin-left: 3em;"><a href="#memoria-conversacion">Memoria de conversación</a></div>
+	<div style="margin-left: 3em;"><a href="#datos-tiempo-real">Datos en tiempo real</a></div>
 	<div style="margin-left: 2em;"><a href="#configuracion-inicial">Configuración inicial</a></div>
 	<div style="margin-left: 3em;"><a href="#proyectos-nuevos">Proyectos nuevos (7.7 o posterior)</a></div>
 	<div style="margin-left: 3em;"><a href="#actualizando">Actualizando desde una versión anterior</a></div>
@@ -42,6 +49,7 @@
 	<div style="margin-left: 3em;"><a href="#chatModelName">chatModelName</a></div>
 	<div style="margin-left: 3em;"><a href="#chatAvailable">chatAvailable</a></div>
 	<div style="margin-left: 3em;"><a href="#chatModifyDataAvailable">chatModifyDataAvailable</a></div>
+	<div style="margin-left: 3em;"><a href="#chatCreateDataAvailable">chatCreateDataAvailable (nuevo en v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#chatPriorityServiceTier">chatPriorityServiceTier</a></div>
 	<div style="margin-left: 2em;"><a href="#clave-api">Clave API</a></div>
 </div>
@@ -51,18 +59,16 @@
 <p>OpenXava 7.7 introduce un asistente de chat potenciado por IA que permite a los usuarios 
 interactuar con los datos de tu aplicación usando lenguaje natural. El panel de chat está 
 integrado directamente en la interfaz de usuario de OpenXava y proporciona una forma 
-conversacional de consultar, filtrar e incluso modificar datos.</p>
+conversacional de consultar, filtrar, crear e incluso modificar datos.</p>
 
 <p>El chat IA usa LangChain4j para conectarse a modelos de lenguaje compatibles con OpenAI, 
-permitiendo una comprensión sofisticada del lenguaje natural. Los usuarios pueden hacer 
-preguntas sobre sus datos, solicitar filtrado de listas y realizar modificaciones de 
-datos—todo mediante simples comandos conversacionales.</p>
+permitiendo una comprensión sofisticada del lenguaje natural.</p>
 
 <h2 id="caracteristicas">Características para usuarios finales</h2>
 
 <p>El chat IA proporciona un rico conjunto de capacidades para los usuarios finales:</p>
 
-<h3>Consultar datos</h3>
+<h3 id="consultar-datos">Consultar datos</h3>
 
 <p>Los usuarios pueden hacer preguntas sobre sus datos en lenguaje natural:</p>
 <ul>
@@ -80,7 +86,7 @@ Por ejemplo, mientras visualizas clientes, puedes preguntar sobre productos o fa
 permitiendo consultas complejas como <i>"Dime qué productos se han facturado en la factura 
 2021/1"</i>.</p>
 
-<h3>Filtrar listas</h3>
+<h3 id="filtrar-listas">Filtrar listas</h3>
 
 <p>Los usuarios pueden filtrar la lista actual usando lenguaje natural:</p>
 <ul>
@@ -97,7 +103,7 @@ etc.). Cuando el usuario está en modo lista del módulo correspondiente, el fil
 directamente a la lista. Cuando está en modo detalle o en un módulo diferente, los resultados 
 se devuelven en la respuesta del chat.</p>
 
-<h3>Modificar datos</h3>
+<h3 id="modificar-datos">Modificar datos</h3>
 
 <p>Los usuarios pueden modificar datos mediante comandos en lenguaje natural:</p>
 <ul>
@@ -116,7 +122,30 @@ precio de todos los coches en un 10%"</i> y la IA entenderá y ejecutará esta o
 todos los registros coincidentes—sin necesitar un campo específico de "tipo de vehículo" ni 
 una acción dedicada en la aplicación.</p>
 
-<h3>Soporte multilingüe</h3>
+<h3 id="crear-datos">Crear datos <em>(nuevo en v8.1)</em></h3>
+
+<p>Desde OpenXava 8.1 los usuarios pueden crear registros nuevos mediante comandos en 
+lenguaje natural:</p>
+<ul>
+	<li><i>"Crea un nuevo cliente llamado JUAN"</i></li>
+	<li><i>"Crea una nueva factura para el cliente número 1"</i></li>
+	<li><i>"Añade 3 categorías nuevas de producto a tu criterio"</i></li>
+</ul>
+
+<p>El chat aplica los calculadores de valor por defecto de la entidad, así que los campos 
+obligatorios con valor por defecto (como fechas o porcentajes) se rellenan automáticamente. 
+Si faltan datos obligatorios y el usuario no ha dejado la decisión al asistente (<i>"a tu 
+criterio"</i>), el chat pregunta en lugar de inventar los datos.</p>
+
+<p>El chat respeta el estado editable/solo lectura de los campos, igual que al modificar 
+datos. Crear elementos de colecciones (por ejemplo, las líneas de una factura) todavía no 
+está soportado.</p>
+
+<p>Cuando el usuario está en modo lista del módulo correspondiente, la lista se refresca 
+automáticamente después de crear un registro, de modo que el nuevo registro es visible de 
+inmediato.</p>
+
+<h3 id="soporte-multilingue">Soporte multilingüe</h3>
 
 <p>El chat entiende y responde en múltiples idiomas. Los usuarios pueden hacer preguntas en 
 español, inglés u otros idiomas:</p>
@@ -126,7 +155,7 @@ español, inglés u otros idiomas:</p>
 	<li><i>"Change the date of invoice 2021/1 to June 15, 2021"</i></li>
 </ul>
 
-<h3>Memoria de conversación</h3>
+<h3 id="memoria-conversacion">Memoria de conversación</h3>
 
 <p>El chat mantiene el contexto de la conversación, permitiendo preguntas de seguimiento:</p>
 <ul>
@@ -137,7 +166,7 @@ español, inglés u otros idiomas:</p>
 <p>Los usuarios pueden iniciar una nueva conversación haciendo clic en el botón 
 "Nueva conversación", que limpia la memoria.</p>
 
-<h3>Datos en tiempo real</h3>
+<h3 id="datos-tiempo-real">Datos en tiempo real</h3>
 
 <p>El chat siempre trabaja con el estado actual de los datos. Si añades un nuevo cliente y 
 luego preguntas "¿Cuántos clientes tengo ahora?", reflejará el recuento actualizado.</p>
@@ -211,6 +240,20 @@ chatModifyDataAvailable=false</code></pre>
 <p>Cuando se establece a <i>false</i>, los usuarios pueden consultar y filtrar datos pero no 
 pueden modificarlos a través del chat. Esto es útil para entornos donde quieres proporcionar 
 consultas potenciadas por IA sin el riesgo de modificaciones accidentales de datos.</p>
+
+<h3 id="chatCreateDataAvailable">chatCreateDataAvailable <em>(nuevo en v8.1)</em></h3>
+
+<p>Habilita o deshabilita la capacidad de crear registros a través del chat. Disponible desde 
+OpenXava 8.1. Si no está definida, toma el valor de <i>chatModifyDataAvailable</i>.</p>
+
+<pre><code class="language-properties"># Pon a false para deshabilitar la creación de registros desde el chat
+chatCreateDataAvailable=false</code></pre>
+
+<p>Tener una propiedad separada para cada operación permite, por ejemplo, crear registros 
+pero no modificarlos, o al revés. Como el valor por defecto es el de 
+<i>chatModifyDataAvailable</i>, las aplicaciones que ya deshabilitaron la modificación de 
+datos con <i>chatModifyDataAvailable=false</i> no empezarán a permitir la creación al 
+actualizar.</p>
 
 <h3 id="chatPriorityServiceTier">chatPriorityServiceTier</h3>
 

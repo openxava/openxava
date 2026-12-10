@@ -35,6 +35,13 @@
 	<div style="margin-left: 1em;"><a href="#ai-chat">AI Chat</a></div>
 	<div style="margin-left: 2em;"><a href="#introduction">Introduction</a></div>
 	<div style="margin-left: 2em;"><a href="#features">Features for end users</a></div>
+	<div style="margin-left: 3em;"><a href="#querying-data">Querying data</a></div>
+	<div style="margin-left: 3em;"><a href="#filtering-lists">Filtering lists</a></div>
+	<div style="margin-left: 3em;"><a href="#modifying-data">Modifying data</a></div>
+	<div style="margin-left: 3em;"><a href="#creating-data">Creating data (new in v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#multilingual-support">Multilingual support</a></div>
+	<div style="margin-left: 3em;"><a href="#conversation-memory">Conversation memory</a></div>
+	<div style="margin-left: 3em;"><a href="#real-time-data">Real-time data</a></div>
 	<div style="margin-left: 2em;"><a href="#setup">Setup</a></div>
 	<div style="margin-left: 3em;"><a href="#new-projects">New projects (7.7 or later)</a></div>
 	<div style="margin-left: 3em;"><a href="#upgrading">Upgrading from a previous version</a></div>
@@ -42,6 +49,7 @@
 	<div style="margin-left: 3em;"><a href="#chatModelName">chatModelName</a></div>
 	<div style="margin-left: 3em;"><a href="#chatAvailable">chatAvailable</a></div>
 	<div style="margin-left: 3em;"><a href="#chatModifyDataAvailable">chatModifyDataAvailable</a></div>
+	<div style="margin-left: 3em;"><a href="#chatCreateDataAvailable">chatCreateDataAvailable (new in v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#chatPriorityServiceTier">chatPriorityServiceTier</a></div>
 	<div style="margin-left: 2em;"><a href="#api-key">API Key</a></div>
 </div>
@@ -50,19 +58,17 @@
 
 <p>OpenXava 7.7 introduces an AI-powered chat assistant that allows users to interact with 
 your application data using natural language. The chat panel is integrated directly into the 
-OpenXava user interface and provides a conversational way to query, filter, and even modify 
-data.</p>
+OpenXava user interface and provides a conversational way to query, filter, create and even 
+modify data.</p>
 
 <p>The AI chat uses LangChain4j to connect to OpenAI-compatible language models, enabling 
-sophisticated natural language understanding. Users can ask questions about their data, 
-request filtering of lists, and perform data modifications—all through simple conversational 
-commands.</p>
+sophisticated natural language understanding.</p>
 
 <h2 id="features">Features for end users</h2>
 
 <p>The AI chat provides a rich set of capabilities for end users:</p>
 
-<h3>Querying data</h3>
+<h3 id="querying-data">Querying data</h3>
 
 <p>Users can ask questions about their data in natural language:</p>
 <ul>
@@ -80,7 +86,7 @@ while viewing customers, you can ask about products or invoices.</p>
 allowing complex queries like <i>"Tell me what products have been invoiced in invoice 
 2021/1"</i>.</p>
 
-<h3>Filtering lists</h3>
+<h3 id="filtering-lists">Filtering lists</h3>
 
 <p>Users can filter the current list using natural language:</p>
 <ul>
@@ -97,7 +103,7 @@ etc.). When the user is in list mode of the corresponding module, the filter is 
 directly to the list. When in detail mode or a different module, the results are returned 
 in the chat response.</p>
 
-<h3>Modifying data</h3>
+<h3 id="modifying-data">Modifying data</h3>
 
 <p>Users can modify data through natural language commands:</p>
 <ul>
@@ -116,7 +122,28 @@ by 10%"</i> and the AI will understand and execute this operation across all mat
 records—without needing a specific "vehicle type" field or a dedicated action in the 
 application.</p>
 
-<h3>Multilingual support</h3>
+<h3 id="creating-data">Creating data <em>(new in v8.1)</em></h3>
+
+<p>Since OpenXava 8.1 users can create new records through natural language commands:</p>
+<ul>
+	<li><i>"Create a new customer called JUAN"</i></li>
+	<li><i>"Create a new invoice for customer number 1"</i></li>
+	<li><i>"Add 3 new product categories of your choice"</i></li>
+</ul>
+
+<p>The chat applies the default value calculators of the entity, so required fields with 
+default values (like dates or percentages) are filled automatically. If required data is 
+missing and the user has not left the decision to the assistant (<i>"of your choice"</i>), 
+the chat asks for it instead of inventing data.</p>
+
+<p>The chat respects the editable/read-only status of fields, just as when modifying data. 
+Creating elements of collections (for example, the lines of an invoice) is not supported 
+yet.</p>
+
+<p>When the user is in list mode of the corresponding module, the list is refreshed 
+automatically after creating a record, so the new record is visible right away.</p>
+
+<h3 id="multilingual-support">Multilingual support</h3>
 
 <p>The chat understands and responds in multiple languages. Users can ask questions in 
 Spanish, English, or other languages:</p>
@@ -126,7 +153,7 @@ Spanish, English, or other languages:</p>
 	<li><i>"Cambia la fecha de la factura 2021/1 al 15 de junio del 2021"</i></li>
 </ul>
 
-<h3>Conversation memory</h3>
+<h3 id="conversation-memory">Conversation memory</h3>
 
 <p>The chat maintains conversation context, allowing follow-up questions:</p>
 <ul>
@@ -137,7 +164,7 @@ Spanish, English, or other languages:</p>
 <p>Users can start a new conversation by clicking the "New conversation" button, which 
 clears the memory.</p>
 
-<h3>Real-time data</h3>
+<h3 id="real-time-data">Real-time data</h3>
 
 <p>The chat always works with the current state of the data. If you add a new customer and 
 then ask "How many customers do I have now?", it will reflect the updated count.</p>
@@ -210,6 +237,19 @@ chatModifyDataAvailable=false</code></pre>
 <p>When set to <i>false</i>, users can query and filter data but cannot modify it through 
 the chat. This is useful for environments where you want to provide AI-powered querying 
 without the risk of accidental data modifications.</p>
+
+<h3 id="chatCreateDataAvailable">chatCreateDataAvailable <em>(new in v8.1)</em></h3>
+
+<p>Enables or disables the ability to create records through the chat. Available since 
+OpenXava 8.1. If not defined, it takes the value of <i>chatModifyDataAvailable</i>.</p>
+
+<pre><code class="language-properties"># Set to false to disable creating records from the chat
+chatCreateDataAvailable=false</code></pre>
+
+<p>Having a separate property for each operation allows, for example, creating records but 
+not modifying them, or the other way round. Since the default is the value of 
+<i>chatModifyDataAvailable</i>, applications that already disabled data modification with 
+<i>chatModifyDataAvailable=false</i> will not start allowing creation after upgrading.</p>
 
 <h3 id="chatPriorityServiceTier">chatPriorityServiceTier</h3>
 
