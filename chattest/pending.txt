@@ -1,5 +1,0 @@
-Pending for humans: Creación vía chat (tmr)
--------------------------------------------
-
-- ¿Cambiar descripción en openxava.org?
-- Lanzar ChatTest otra vez para finalizar.
