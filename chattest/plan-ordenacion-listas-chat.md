@@ -120,7 +120,7 @@ ordenar se usa `orderList`.
 - `ChatServiceImpl.consumeRefreshUINeeded()` y revisión de `ChatEndpoint`.
 - Regla en el prompt de sistema y ajuste de la descripción de `filterList`.
 
-### Fase 4: tests (`ChatTest`)
+### Fase 4: tests (`ChatTest`) ✅ FINALIZADA (pendiente de ejecutar)
 Nuevo `testOrderList()` que llama a métodos `assert...`, siguiendo el estilo de
 `testFilterList()` (`sendChatMessage`, `waitForChatResponse`, `Thread.sleep(500)`,
 `clickNewConversation`). Cada método deja la lista sin orden (*"Quita la ordenación"*) y sin

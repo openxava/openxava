@@ -821,4 +821,136 @@ public class ChatTest extends WebDriverTestBase {
         assertListRowCount(10);
     }
 
+    public void testOrderList() throws Exception {
+        assertOrderListInModule();
+        assertOrderKeepsFilter();
+        assertShowAllOrderedDescending();
+        assertLatestInvoicesByDateDescending();
+        assertOrderListInDetailModeDoesNotChangeList();
+        assertOrderByNotVisibleColumnFails();
+    }
+    
+    private void assertOrderListInModule() throws Exception {
+        goModule("Customer");
+        assertListRowCount(9);
+        assertValueInList(0, 1, "Wim Mertens"); // Default order by number
+        
+        sendChatMessage("Ordena por nombre");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 1, "Bill Gates");
+        assertValueInList(8, 1, "Wim Mertens");
+        
+        sendChatMessage("Ahora al revés");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 1, "Wim Mertens");
+        assertValueInList(8, 1, "Bill Gates");
+        
+        // The order is persisted in preferences, so we have to remove it
+        sendChatMessage("Quita la ordenación");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(1, 1, "Javier Corcobado"); // Back to order by number
+    }
+    
+    private void assertOrderKeepsFilter() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        assertListRowCount(10);
+        
+        sendChatMessage("Filtra las facturas del año 2025");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3);
+        
+        sendChatMessage("Ordénalas por total descendente");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3); // Ordering does not clear the filter
+        assertValueInList(0, 4, "123,420.00");
+        assertValueInList(2, 4, "6,353.71");
+        
+        clearListCondition();
+        sendChatMessage("Quita la ordenación");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertShowAllOrderedDescending() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        sendChatMessage("Filtra las facturas del año 2025 y ordénalas por fecha ascendente");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3);
+        
+        sendChatMessage("Mostrar todos pero ordenados descendentemente");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(10); // "Todos" clears the filter, keeping the new order
+        assertValueInList(0, 2, "9/10/2025"); // Descending by date, the current order column
+        
+        sendChatMessage("Quita la ordenación");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertLatestInvoicesByDateDescending() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        sendChatMessage("Filtra las últimas facturas por fecha descendente");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 2, "9/10/2025");
+        assertValueInList(1, 2, "8/17/2025");
+        
+        clearListCondition();
+        sendChatMessage("Quita la ordenación");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertOrderListInDetailModeDoesNotChangeList() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        execute("List.viewDetail", "row=0");
+        assertValue("year", "2021");
+        
+        // Sorting in detail mode is not possible, the chat responds with the data instead
+        sendChatMessage("Ordena las facturas por fecha descendente");
+        String response = waitForChatResponse();
+        assertTrue("Response should mention invoices data, but was: " + response,
+            response.contains("2025") || response.contains("2021"));
+        
+        execute("Mode.list");
+        assertValueInList(0, 0, "2021"); // The list order did not change
+    }
+    
+    private void assertOrderByNotVisibleColumnFails() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // taxPercentage is not a visible column of the list
+        sendChatMessage("Ordena por porcentaje de IVA");
+        String response = waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 0, "2021"); // The list order did not change
+        String lowerResponse = response.toLowerCase();
+        assertTrue("Response should explain the problem, but was: " + response,
+            lowerResponse.contains("iva") || lowerResponse.contains("tax") || lowerResponse.contains("vat"));
+    }
+
 }
