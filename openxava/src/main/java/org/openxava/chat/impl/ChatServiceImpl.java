@@ -44,6 +44,7 @@ public class ChatServiceImpl implements IChatService {
 			4. Keep your responses concise and focused on answering the user's question.
 			5. CRITICAL: Each user message starts with a [Context: ...] line indicating the module and mode (list or detail) the user is viewing right now. When the user asks to show/display/filter data of the SAME entity of that module and the mode is list, ALWAYS use filterList, NOT findEntitiesByCondition. Otherwise (detail mode or a different entity) use findEntitiesByCondition and show the data in the chat, NEVER ask the user to change the mode or module. The user may have changed modules since the last message, so always use the context of the latest message.
 			6. To create new records use createEntity. To create several records call createEntity once per record. If required data is missing and the user has not left the decision to you (e.g. "your choice"), ASK the user instead of inventing data. NEVER change the module automatically.
+			7. To sort the list of the current module in list mode use orderList. If the user also filters or asks for "all records", call filterList as well (with {} for "all records"). "Latest", "recent", "newest" imply descending order by the date property; for relative periods (e.g. "last month") use today's date from the context.
 			""")
 		String chat(String userMessage);
 	}
@@ -173,9 +174,13 @@ public class ChatServiceImpl implements IChatService {
 	@Override
 	public boolean consumeRefreshUINeeded(String sessionId) {
 		boolean result = false;
+		EntityTools entityTools = entityToolsMap.get(sessionId);
+		if (entityTools != null) {
+			result = entityTools.consumeRefreshUINeeded();
+		}
 		EntityModifyTools entityModifyTools = entityModifyToolsMap.get(sessionId);
 		if (entityModifyTools != null) {
-			result = entityModifyTools.consumeRefreshUINeeded();
+			result = entityModifyTools.consumeRefreshUINeeded() || result;
 		}
 		EntityCreateTools entityCreateTools = entityCreateToolsMap.get(sessionId);
 		if (entityCreateTools != null) {

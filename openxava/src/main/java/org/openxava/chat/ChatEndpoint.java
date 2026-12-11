@@ -103,8 +103,9 @@ public class ChatEndpoint {
 				json.append("}");
 				session.getBasicRemote().sendText("__FILTER_LIST__:" + json);
 			}
-			// Check if UI refresh is needed after update
-			else if (service.consumeRefreshUINeeded(sessionId)) {
+			// Check if UI refresh is needed after update. The flag is consumed even when
+			// a filter was sent, because that filter already refreshes the list
+			if (service.consumeRefreshUINeeded(sessionId) && filterValues == null) {
 				session.getBasicRemote().sendText("__REFRESH_UI__");
 			}
 			

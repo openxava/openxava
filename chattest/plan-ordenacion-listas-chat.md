@@ -115,7 +115,7 @@ ordenar se usa `orderList`.
 ### Fase 2: contexto ✅ FINALIZADA
 - Fecha actual y orden actual en `getCurrentModuleContext()`.
 
-### Fase 3: tool `orderList`
+### Fase 3: tool `orderList` ✅ FINALIZADA
 - Tool, validaciones, refactor común con `filterList`, `refreshUINeeded`.
 - `ChatServiceImpl.consumeRefreshUINeeded()` y revisión de `ChatEndpoint`.
 - Regla en el prompt de sistema y ajuste de la descripción de `filterList`.
