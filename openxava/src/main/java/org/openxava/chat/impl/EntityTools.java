@@ -286,7 +286,25 @@ public class EntityTools extends BaseEntityTools {
 			if (currentModuleName == null) return null;
 			ModuleManager manager = (ModuleManager) context.get(application, currentModuleName, "manager");
 			String mode = manager.isDetailMode() ? "detail" : "list";
-			return "[Context: the user is currently viewing the " + currentModuleName + " module in " + mode + " mode]";
+			StringBuilder sb = new StringBuilder("[Context: today is ");
+			sb.append(java.time.LocalDate.now()); // ISO format yyyy-MM-dd
+			sb.append(". The user is currently viewing the ").append(currentModuleName);
+			sb.append(" module in ").append(mode).append(" mode");
+			if ("list".equals(mode)) {
+				Tab tab = (Tab) context.get(application, currentModuleName, "xava_tab");
+				if (tab != null) {
+					String orderBy = tab.getOrderBy();
+					if (orderBy == null) {
+						sb.append(", ordered by the default order");
+					}
+					else {
+						sb.append(", ordered by ").append(orderBy);
+						sb.append(tab.isOrderDescending(orderBy) ? " descending" : " ascending");
+					}
+				}
+			}
+			sb.append("]");
+			return sb.toString();
 		} catch (Exception ex) {
 			log.warn(ex.getMessage(), ex);
 			return null;

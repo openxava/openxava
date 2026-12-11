@@ -112,7 +112,7 @@ ordenar se usa `orderList`.
   `removeOrder` porque ya existía un `removeOrder(String)` privado y sigue la convención
   de `clearCondition()`) con Javadoc `@since 8.1`.
 
-### Fase 2: contexto
+### Fase 2: contexto ✅ FINALIZADA
 - Fecha actual y orden actual en `getCurrentModuleContext()`.
 
 ### Fase 3: tool `orderList`
