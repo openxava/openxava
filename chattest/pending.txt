@@ -22,3 +22,4 @@ Pending ordering list (for humans) TMR
         "Ordena por porcentaje de IVA"
 - En el changelog poner todos los métodos públicos nuevos en Tab,
     dado que es una clase que se suele usar desde las acciones personalizadas.
+- Lanzar la suite de openxavatest, porque hemos cambiado métodos ya existentes de Tab.

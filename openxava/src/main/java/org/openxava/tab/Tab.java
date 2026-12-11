@@ -1974,13 +1974,26 @@ public class Tab implements java.io.Serializable, Cloneable {
 	
 	/** @since 5.9 */
 	public void setConditionParameters() { 
-		if (!conditionJustCleared) {
+		if (!conditionJustCleared && isRequestUsable()) {
 			String collectionPrefix = getCollectionPrefix();		
 			setConditionComparators(collectionPrefix);
 			setConditionValues(collectionPrefix);
 			setConditionValuesTo(collectionPrefix);
 		}
 		conditionJustCleared = false;
+	}
+	
+	private boolean isRequestUsable() {
+		// The request can be null or recycled when the tab is used outside an HTTP
+		// request, like from the AI chat websocket. In that case there is nothing to sync
+		if (request == null) return false;
+		try {
+			request.getParameter("tabObject");
+			return true;
+		}
+		catch (IllegalStateException ex) {
+			return false;
+		}
 	}
 	
 	private String getCollectionPrefix() {
