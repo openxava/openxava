@@ -149,10 +149,10 @@
 	--sign-in-border: var(--frame-border);
 	--sign-in-input-border: var(--input-border);
 	--sign-in-input-focus-outline-color: var(--focus-ring-color);
-	--azure-signin-button-background: transparent;
-	--azure-signin-button-border: var(--input-border);
-	--azure-signin-button-color: var(--color);
-	--azure-signin-button-hover-background: var(--accent-soft);
+	--sso-signin-button-background: transparent;
+	--sso-signin-button-border: var(--input-border);
+	--sso-signin-button-color: var(--color);
+	--sso-signin-button-hover-background: var(--accent-soft);
 	
 	--header-background: linear-gradient(
 			to top,
@@ -3379,14 +3379,16 @@ div.ox-subcontroller table{
 	outline-color: var(--sign-in-input-focus-outline-color);
 }
 
-#sign_in_box input[id$="signInWithAzureAD"] {
-	background: var(--azure-signin-button-background);
-	border: 1px solid var(--azure-signin-button-border);
-	color: var(--azure-signin-button-color);
+#sign_in_box input[id$="signInWithAzureAD"],
+#sign_in_box input[id$="signInWithKeycloak"] {
+	background: var(--sso-signin-button-background);
+	border: 1px solid var(--sso-signin-button-border);
+	color: var(--sso-signin-button-color);
 }
 
-#sign_in_box input[id$="signInWithAzureAD"]:hover {
-	background: var(--azure-signin-button-hover-background);
+#sign_in_box input[id$="signInWithAzureAD"]:hover,
+#sign_in_box input[id$="signInWithKeycloak"]:hover {
+	background: var(--sso-signin-button-hover-background);
 	border-color: var(--accent-color);
 	color: var(--sign-in-text);
 }
