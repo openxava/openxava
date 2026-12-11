@@ -1,5 +1,8 @@
 Pending ordering list (for humans) TMR
 --------------------------------------
+- TMR ME QUEDÉ POR LA FASE 4. EL TEST ESTÁ HECHO. EL TEST PASA. PERO LA SUITE NO.
+    TMR  ME QUEDÉ INTENTANDO QUE LA SUITE PASE COMPLETA, AHORA FALLA CADA VEZ EN UN TEST DIFERENTE
+    TMR    DEBERÍA CONSEGUIR QUE PASARA 3 VECES SEGUIDA EN VERDE.
 - Probarlos en español, a mano:
     assertOrderListInModule (Customer):
         "Ordena por nombre"
