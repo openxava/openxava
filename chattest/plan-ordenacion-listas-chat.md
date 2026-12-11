@@ -123,29 +123,34 @@ ordenar se usa `orderList`.
 ### Fase 4: tests (`ChatTest`) ✅ FINALIZADA (pendiente de ejecutar)
 Nuevo `testOrderList()` que llama a métodos `assert...`, siguiendo el estilo de
 `testFilterList()` (`sendChatMessage`, `waitForChatResponse`, `Thread.sleep(500)`,
-`clickNewConversation`). Cada método deja la lista sin orden (*"Quita la ordenación"*) y sin
-filtro, porque el orden se persiste en preferencias.
+`clickNewConversation`). Los prompts están mayoritariamente en inglés con vocabulario
+variado (*sort*, *order*, *reverse*, *remove*, *clear*, *reset*) y un par en español
+(*"Ordénalas por total descendente"*, *"Quita la ordenación"*) para cobertura multilingüe,
+siguiendo la convención de `testFilterList()`. Cada método deja la lista sin orden
+(*"Remove the sorting"*, *"Clear the sort order"*, *"Reset the ordering"* o
+*"Quita la ordenación"*) y sin filtro, porque el orden se persiste en preferencias.
 
 Datos de referencia: Invoice muestra 10 filas (11 facturas desde 2021); columnas
 `year, number, date, customer.name, total`. Customer tiene 9 filas; columnas
 `number, name, ...`.
 
-- `assertOrderListInModule` (Customer): *"Ordena por nombre"* → fila 0 `Bill Gates`, fila 8
-  `Wim Mertens`. *"Ahora al revés"* → fila 0 `Wim Mertens`, fila 8 `Bill Gates`.
-  *"Quita la ordenación"* → fila 1 `Javier Corcobado` (orden por número).
-- `assertOrderKeepsFilter` (Invoice): *"Filtra las facturas del año 2025"* → 3 filas;
-  *"Ordénalas por total descendente"* → siguen 3 filas, fila 0 total `123,420.00`, fila 2
-  `6,353.71`.
+- `assertOrderListInModule` (Customer): *"Sort the customers by name"* → fila 0 `Bill Gates`,
+  fila 8 `Wim Mertens`. *"Now in reverse order"* → fila 0 `Wim Mertens`, fila 8
+  `Bill Gates`. *"Quita la ordenación"* (español) → fila 1 `Javier Corcobado` (orden por
+  número).
+- `assertOrderKeepsFilter` (Invoice): *"Filter the invoices of year 2025"* → 3 filas;
+  *"Ordénalas por total descendente"* (español) → siguen 3 filas, fila 0 total
+  `123,420.00`, fila 2 `6,353.71`.
 - `assertShowAllOrderedDescending` (Invoice): con filtro de 2025 y orden por fecha
-  ascendente, *"Mostrar todos pero ordenados descendentemente"* → 10 filas, fila 0 fecha
-  `9/10/2025`.
-- `assertLatestInvoicesByDateDescending` (Invoice): *"Filtra las últimas facturas por fecha
-  descendente"* → fila 0 `9/10/2025`, fila 1 `8/17/2025` (válido tanto si el LLM solo ordena
+  ascendente (*"Filter the invoices of year 2025 and sort them by date ascending"*),
+  *"Show all but ordered descending"* → 10 filas, fila 0 fecha `9/10/2025`.
+- `assertLatestInvoicesByDateDescending` (Invoice): *"Filter the latest invoices by date
+  descending"* → fila 0 `9/10/2025`, fila 1 `8/17/2025` (válido tanto si el LLM solo ordena
   como si además filtra por un periodo reciente).
-- `assertOrderListInDetailModeDoesNotChangeList` (Invoice): en modo detalle, *"Ordena las
-  facturas por fecha descendente"* → respuesta en el chat sin error; al volver a lista,
+- `assertOrderListInDetailModeDoesNotChangeList` (Invoice): en modo detalle, *"Order the
+  invoices by date descending"* → respuesta en el chat sin error; al volver a lista,
   fila 0 sigue siendo año `2021`.
-- `assertOrderByNotVisibleColumnFails` (Invoice): *"Ordena por porcentaje de IVA"*
+- `assertOrderByNotVisibleColumnFails` (Invoice): *"Order by tax percentage"*
   (`taxPercentage`, no está en la lista) → la lista no cambia y la respuesta lo explica.
 - Verificar al ejecutar si el orden persistido en preferencias afecta a otros tests de
   `ChatTest` y, si es así, reforzar la restauración.

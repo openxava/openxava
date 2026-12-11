@@ -16,7 +16,7 @@ public class ChatTest extends WebDriverTestBase {
 
     @Override
     protected boolean isHeadless() {
-        return true;
+        return false; // tmr
     }
 
     @Override
@@ -835,14 +835,14 @@ public class ChatTest extends WebDriverTestBase {
         assertListRowCount(9);
         assertValueInList(0, 1, "Wim Mertens"); // Default order by number
         
-        sendChatMessage("Ordena por nombre");
+        sendChatMessage("Sort the customers by name");
         waitForChatResponse();
         Thread.sleep(500);
         
         assertValueInList(0, 1, "Bill Gates");
         assertValueInList(8, 1, "Wim Mertens");
         
-        sendChatMessage("Ahora al revés");
+        sendChatMessage("Now in reverse order");
         waitForChatResponse();
         Thread.sleep(500);
         
@@ -862,13 +862,13 @@ public class ChatTest extends WebDriverTestBase {
         clickNewConversation();
         assertListRowCount(10);
         
-        sendChatMessage("Filtra las facturas del año 2025");
+        sendChatMessage("Filter the invoices of year 2025");
         waitForChatResponse();
         Thread.sleep(500);
         
         assertListRowCount(3);
         
-        sendChatMessage("Ordénalas por total descendente");
+        sendChatMessage("Ordénalas por total descendente"); // In Spanish, to test multilingual
         waitForChatResponse();
         Thread.sleep(500);
         
@@ -877,7 +877,7 @@ public class ChatTest extends WebDriverTestBase {
         assertValueInList(2, 4, "6,353.71");
         
         clearListCondition();
-        sendChatMessage("Quita la ordenación");
+        sendChatMessage("Remove the sorting");
         waitForChatResponse();
         Thread.sleep(500);
     }
@@ -886,20 +886,20 @@ public class ChatTest extends WebDriverTestBase {
         goModule("Invoice");
         clickNewConversation();
         
-        sendChatMessage("Filtra las facturas del año 2025 y ordénalas por fecha ascendente");
+        sendChatMessage("Filter the invoices of year 2025 and sort them by date ascending");
         waitForChatResponse();
         Thread.sleep(500);
         
         assertListRowCount(3);
         
-        sendChatMessage("Mostrar todos pero ordenados descendentemente");
+        sendChatMessage("Show all but ordered descending");
         waitForChatResponse();
         Thread.sleep(500);
         
         assertListRowCount(10); // "Todos" clears the filter, keeping the new order
         assertValueInList(0, 2, "9/10/2025"); // Descending by date, the current order column
         
-        sendChatMessage("Quita la ordenación");
+        sendChatMessage("Clear the sort order");
         waitForChatResponse();
         Thread.sleep(500);
     }
@@ -908,7 +908,7 @@ public class ChatTest extends WebDriverTestBase {
         goModule("Invoice");
         clickNewConversation();
         
-        sendChatMessage("Filtra las últimas facturas por fecha descendente");
+        sendChatMessage("Filter the latest invoices by date descending");
         waitForChatResponse();
         Thread.sleep(500);
         
@@ -916,7 +916,7 @@ public class ChatTest extends WebDriverTestBase {
         assertValueInList(1, 2, "8/17/2025");
         
         clearListCondition();
-        sendChatMessage("Quita la ordenación");
+        sendChatMessage("Reset the ordering");
         waitForChatResponse();
         Thread.sleep(500);
     }
@@ -929,7 +929,7 @@ public class ChatTest extends WebDriverTestBase {
         assertValue("year", "2021");
         
         // Sorting in detail mode is not possible, the chat responds with the data instead
-        sendChatMessage("Ordena las facturas por fecha descendente");
+        sendChatMessage("Order the invoices by date descending");
         String response = waitForChatResponse();
         assertTrue("Response should mention invoices data, but was: " + response,
             response.contains("2025") || response.contains("2021"));
@@ -943,7 +943,7 @@ public class ChatTest extends WebDriverTestBase {
         clickNewConversation();
         
         // taxPercentage is not a visible column of the list
-        sendChatMessage("Ordena por porcentaje de IVA");
+        sendChatMessage("Order by tax percentage");
         String response = waitForChatResponse();
         Thread.sleep(500);
         

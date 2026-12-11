@@ -1,7 +1,24 @@
 Pending ordering list (for humans) TMR
 --------------------------------------
-- Cuando esté el test creado revisar los casos.
-    - ¿Hay de filtrar y ordenar en un solo golpe?
-- Cuando pase el test, pensar y probar otros casos comunes.
+- Probarlos en español, a mano:
+    assertOrderListInModule (Customer):
+        "Ordena por nombre"
+        "Ahora al revés"
+        "Quita la ordenación"
+    assertOrderKeepsFilter (Invoice):
+        "Filtra las facturas del año 2025"
+        "Ordénalas por total descendente"
+        "Quita la ordenación"
+    assertShowAllOrderedDescending (Invoice):
+        "Filtra las facturas del año 2025 y ordénalas por fecha ascendente"
+        "Mostrar todos pero ordenados descendentemente"
+        "Quita la ordenación"
+    assertLatestInvoicesByDateDescending (Invoice):
+        "Filtra las últimas facturas por fecha descendente"
+        "Quita la ordenación"
+    assertOrderListInDetailModeDoesNotChangeList (Invoice):
+        "Ordena las facturas por fecha descendente"
+    assertOrderByNotVisibleColumnFails (Invoice):
+        "Ordena por porcentaje de IVA"
 - En el changelog poner todos los métodos públicos nuevos en Tab,
     dado que es una clase que se suele usar desde las acciones personalizadas.
