@@ -107,8 +107,10 @@ ordenar se usa `orderList`.
 
 ## Fases
 
-### Fase 1: núcleo en `Tab`
-- Añadir `orderBy(String, boolean)` y `removeOrder()` con Javadoc `@since 8.1`.
+### Fase 1: núcleo en `Tab` ✅ FINALIZADA
+- Añadir `orderBy(String, boolean)` y `clearOrder()` (se eligió este nombre en vez de
+  `removeOrder` porque ya existía un `removeOrder(String)` privado y sigue la convención
+  de `clearCondition()`) con Javadoc `@since 8.1`.
 
 ### Fase 2: contexto
 - Fecha actual y orden actual en `getCurrentModuleContext()`.

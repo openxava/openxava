@@ -1830,6 +1830,43 @@ public class Tab implements java.io.Serializable, Cloneable {
 		condition = null;		
 	}
 	
+	/**
+	 * Orders by the specified property in the specified direction.
+	 * <p>
+	 * Unlike {@link #orderBy(String)}, which toggles the direction on each call,
+	 * this method sets the direction deterministically. The current order, if any,
+	 * is moved to the secondary order, just as when clicking on a column header.
+	 * 
+	 * @since 8.1
+	 */
+	public void orderBy(String property, boolean descending) {
+		if (Is.equal(property, orderBy)) {
+			setConditionParameters();
+			descendingOrder = descending;
+			condition = null;
+		}
+		else {
+			orderBy(property); // Moves the current order to the secondary one
+			descendingOrder = descending;
+		}
+	}
+	
+	/**
+	 * Clears the explicit ordering set with {@link #orderBy(String)} or {@link #orderBy(String, boolean)}.
+	 * <p>
+	 * The list goes back to the default order defined with &lt;tab&gt; or @Tab,
+	 * or to the natural order if no default order is defined.
+	 * 
+	 * @since 8.1
+	 */
+	public void clearOrder() {
+		orderBy = null;
+		orderBy2 = null;
+		descendingOrder = false;
+		descendingOrder2 = false;
+		condition = null;		
+	}
+	
 	public String getOrderBy() {
 		return orderBy;
 	}

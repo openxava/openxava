@@ -1,3 +1,7 @@
 Pending ordering list (for humans) TMR
 --------------------------------------
-TMR PLAN RECIÉN CREADO, FALTA REVISARLO Y DESPUÉS YA PODEMOS EMPEZAR A EJECUTARLO.
+- Cuando esté el test creado revisar los casos.
+    - ¿Hay de filtrar y ordenar en un solo golpe?
+- Cuando pase el test, pensar y probar otros casos comunes.
+- En el changelog poner todos los métodos públicos nuevos en Tab,
+    dado que es una clase que se suele usar desde las acciones personalizadas.
