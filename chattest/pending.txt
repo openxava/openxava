@@ -1,5 +1,7 @@
 Pending ordering list (for humans) TMR
 --------------------------------------
+TMR ME QUEDÉ PARA PROBAR assertFilterFromCurrentDate() QUE SE LLAMA DE testFilterList()
+TRM  TENDRÍA QUE AÑADIRLO COMO NUEVA ENTRADA EN CHANGELOG. ¿MODIFICAR DOC?
 - Probarlos en español, a mano:
     assertOrderListInModule (Customer):
         "Ordena por nombre"
@@ -20,4 +22,4 @@ Pending ordering list (for humans) TMR
         "Ordena las facturas por fecha descendente"
     assertOrderByNotVisibleColumnFails (Invoice):
         "Ordena por porcentaje de IVA"
-- Lanzar la suite de openxavatest, porque hemos cambiado métodos ya existentes de Tab.
+

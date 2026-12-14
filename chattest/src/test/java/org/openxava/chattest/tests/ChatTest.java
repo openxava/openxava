@@ -665,6 +665,7 @@ public class ChatTest extends WebDriverTestBase {
         assertFilterListFromDifferentModuleReturnsInChat();
         assertFilterByMultipleFields();
         assertFilterByDate();
+        assertFilterFromCurrentDate();
         assertFilterWithComparators();
         assertFilterByDescriptionsList();
         assertFilterListByRemovedColumn();
@@ -780,6 +781,28 @@ public class ChatTest extends WebDriverTestBase {
         Thread.sleep(500);
         
         assertListRowCount(10);
+    }
+    
+    private void assertFilterFromCurrentDate() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Relative dates can only be resolved if the chat knows the current date.
+        // The question is built dynamically so it always targets 2025, the most
+        // recent year with invoices in the test data: in 2026 it asks for
+        // "last year", in 2027 for "2 years ago", in 2030 for "5 years ago",
+        // and so on, so the filter always matches real rows whatever the year is.
+        int invoicesYear = 2025; // The most recent year with invoices in the test data
+        int yearsAgo = java.time.Year.now().getValue() - invoicesYear;
+        String period = yearsAgo == 1 ? "last year" : yearsAgo + " years ago";
+        sendChatMessage("Filter the invoices from " + period);
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValue("conditionValue___0", String.valueOf(invoicesYear)); // year is the first column
+        assertListRowCount(3); // The 3 invoices of 2025, proving end-to-end resolution
+        
+        clearListCondition();
     }
     
     private void assertFilterWithComparators() throws Exception {
