@@ -85,6 +85,11 @@ public class ChatEndpoint {
 			// Process the message with the chat service (returns HTML)
 			String htmlResponse = service.chat(sessionId, httpSession, rawMessage);
 			
+			if (log.isDebugEnabled() && htmlResponse != null) {
+				String plainResponse = htmlResponse.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+				log.debug("Response to the user: " + plainResponse.substring(0, Math.min(500, plainResponse.length())));
+			}
+			
 			if (htmlResponse != null) {
 				// Send response back to client
 				session.getBasicRemote().sendText(htmlResponse);

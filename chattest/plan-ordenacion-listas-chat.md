@@ -120,7 +120,7 @@ ordenar se usa `orderList`.
 - `ChatServiceImpl.consumeRefreshUINeeded()` y revisión de `ChatEndpoint`.
 - Regla en el prompt de sistema y ajuste de la descripción de `filterList`.
 
-### Fase 4: tests (`ChatTest`) ✅ FINALIZADA (pendiente de ejecutar)
+### Fase 4: tests (`ChatTest`) ✅ FINALIZADA 
 Nuevo `testOrderList()` que llama a métodos `assert...`, siguiendo el estilo de
 `testFilterList()` (`sendChatMessage`, `waitForChatResponse`, `Thread.sleep(500)`,
 `clickNewConversation`). Los prompts están mayoritariamente en inglés con vocabulario
@@ -155,7 +155,7 @@ Datos de referencia: Invoice muestra 10 filas (11 facturas desde 2021); columnas
 - Verificar al ejecutar si el orden persistido en preferencias afecta a otros tests de
   `ChatTest` y, si es así, reforzar la restauración.
 
-### Fase 5: documentación y changelog
+### Fase 5: documentación y changelog ✅ FINALIZADA
 - `openxava-doc/web/docs/ai-chat_en.html`: nueva sección
   `<h3 id="sorting-lists">Sorting lists <em>(new in v8.1)</em></h3>` tras "Filtering lists",
   con los prompts de ejemplo, combinación con filtros y comportamiento en modo detalle/otro

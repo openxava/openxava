@@ -203,30 +203,36 @@ public class EntityTools extends BaseEntityTools {
 		try {
 			Tab tab = getTab(entity);
 			condition = normalizeCondition(condition, tab);
+			String originalBaseCondition = tab.getBaseCondition();
 			tab.setBaseCondition(condition);
 			List<Map<String, Object>> records = new ArrayList<>();
 			
 			// TODO Optimize to load the first 600 records at once
-			IXTableModel tableModel = tab.getTableModel();
-			if (tableModel.getTotalSize() < 0) {
-				XPersistence.rollback();
-				throw new IllegalArgumentException("ERROR: Invalid condition: " + condition + ". The query failed, so it is unknown whether there are matching records. Check that the property names exist and that the values match the property types.");
+			try {
+				IXTableModel tableModel = tab.getTableModel();
+				if (tableModel.getTotalSize() < 0) {
+					XPersistence.rollback();
+					throw new IllegalArgumentException("ERROR: Invalid condition: " + condition + ". The query failed, so it is unknown whether there are matching records. Check that the property names exist and that the values match the property types.");
+				}
+				int columnCount = tableModel.getColumnCount();
+				
+				for (int row = 0; row < tableModel.getRowCount() && row < MAX_RECORDS; row++) {
+					Map<String, Object> record = new HashMap<>();				
+					for (int col = 0; col < columnCount; col++) {
+						String columnName = tab.getMetaProperty(col).getQualifiedName();
+						Object value = tableModel.getValueAt(row, col);
+						record.put(columnName, value);
+					}
+					try {
+						record.put("hiddenKey", tableModel.getObjectAt(row));
+					} catch (FinderException ex) {
+						log.warn(ex.getMessage(), ex); // TODO Handle this better
+					}
+					records.add(record);
+				}
 			}
-			int columnCount = tableModel.getColumnCount();
-			
-			for (int row = 0; row < tableModel.getRowCount() && row < MAX_RECORDS; row++) {
-				Map<String, Object> record = new HashMap<>();				
-				for (int col = 0; col < columnCount; col++) {
-					String columnName = tab.getMetaProperty(col).getQualifiedName();
-					Object value = tableModel.getValueAt(row, col);
-					record.put(columnName, value);
-				}
-				try {
-					record.put("hiddenKey", tableModel.getObjectAt(row));
-				} catch (FinderException ex) {
-					log.warn(ex.getMessage(), ex); // TODO Handle this better
-				}
-				records.add(record);
+			finally {
+				tab.setBaseCondition(originalBaseCondition); // The tab is cached and reused by other tools, so restore its condition
 			}
 			
 			log.debug("[TOOL] findEntities(entity=" + entity + ") returning " + records.size() + " records");
@@ -362,20 +368,44 @@ public class EntityTools extends BaseEntityTools {
 				String value = values != null ? values.get(propertyName) : null;
 				log.debug("[DEBUG] Processing property: " + propertyName + ", value: " + value);
 				
-				// Convert date values from yyyy-MM-dd to user locale format
+				// Resolve the comparator first, because it affects the expected value format
+				String comparator = comparators != null ? comparators.get(propertyName) : null;
+				String comparatorValue = null;
+				if (comparator != null && !comparator.isEmpty()) {
+					comparatorValue = mapComparator(comparator);
+					if (!prop.isDateType() && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
+							Tab.MONTH_COMPARATOR.equals(comparatorValue) ||
+							Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue))) {
+						log.debug("[DEBUG] Ignoring comparator " + comparatorValue + " for non-date property " + propertyName);
+						comparatorValue = null; // These comparators only exist for date properties
+					}
+				}
+				
+				// Convert date values from yyyy-MM-dd to the format expected by the filter
 				if (value != null && !value.isEmpty() && prop.isDateType()) {
 					// TODO Move this to a method
 					try {
 						java.time.LocalDate localDate = java.time.LocalDate.parse(value); // ISO format yyyy-MM-dd
-						Class<?> type = prop.getType();
-						log.debug("[DEBUG] Current locale: " + org.openxava.util.Locales.getCurrent());
-						if (java.time.LocalDate.class.isAssignableFrom(type)) {
-							value = WebEditors.format(null, prop, localDate, new Messages(), currentModuleName, true);
-						} else {
-							java.util.Date utilDate = java.sql.Date.valueOf(localDate);
-							value = WebEditors.format(null, prop, utilDate, new Messages(), currentModuleName, true);
+						if (Tab.MONTH_COMPARATOR.equals(comparatorValue)) {
+							value = String.valueOf(localDate.getMonthValue()); // month_comparator expects just the month number
 						}
-						log.debug("[DEBUG] Converted date to UI format: " + value);
+						else if (Tab.YEAR_COMPARATOR.equals(comparatorValue)) {
+							value = String.valueOf(localDate.getYear()); // year_comparator expects just the year number
+						}
+						else if (Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue)) {
+							value = localDate.getYear() + "/" + localDate.getMonthValue(); // year first, then month
+						}
+						else {
+							Class<?> type = prop.getType();
+							log.debug("[DEBUG] Current locale: " + org.openxava.util.Locales.getCurrent());
+							if (java.time.LocalDate.class.isAssignableFrom(type)) {
+								value = WebEditors.format(null, prop, localDate, new Messages(), currentModuleName, true);
+							} else {
+								java.util.Date utilDate = java.sql.Date.valueOf(localDate);
+								value = WebEditors.format(null, prop, utilDate, new Messages(), currentModuleName, true);
+							}
+							log.debug("[DEBUG] Converted date to UI format: " + value);
+						}
 					} catch (Exception e) {
 						log.debug("[DEBUG] Could not parse date: " + value + ", error: " + e.getMessage());
 					}
@@ -383,13 +413,8 @@ public class EntityTools extends BaseEntityTools {
 				
 				pendingFilterValues.put("conditionValue___" + i, value != null ? value : "");
 				
-				// Set comparator if specified
-				String comparator = comparators != null ? comparators.get(propertyName) : null;
-				if (comparator != null && !comparator.isEmpty()) {
-					String comparatorValue = mapComparator(comparator);
-					if (comparatorValue != null) {
-						pendingFilterValues.put("conditionComparator___" + i, comparatorValue);
-					}
+				if (comparatorValue != null) {
+					pendingFilterValues.put("conditionComparator___" + i, comparatorValue);
 				}
 			}
 			
