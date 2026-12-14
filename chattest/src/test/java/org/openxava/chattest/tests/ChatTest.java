@@ -836,7 +836,7 @@ public class ChatTest extends WebDriverTestBase {
         assertOrderListInModule();
         assertOrderKeepsFilter();
         assertShowAllOrderedDescending();
-        assertLatestInvoicesByDateDescending();
+        assertLatestRecords();
         assertOrderListInDetailModeDoesNotChangeList();
         assertOrderByNotVisibleColumnFails();
     }
@@ -915,11 +915,11 @@ public class ChatTest extends WebDriverTestBase {
         Thread.sleep(500);
     }
     
-    private void assertLatestInvoicesByDateDescending() throws Exception {
+    private void assertLatestRecords() throws Exception {
         goModule("Invoice");
         clickNewConversation();
         
-        sendChatMessage("Filter the latest invoices by date descending");
+        sendChatMessage("Filter the latest invoices");
         waitForChatResponse();
         Thread.sleep(500);
         
