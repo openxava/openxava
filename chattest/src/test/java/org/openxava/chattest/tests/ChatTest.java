@@ -140,7 +140,7 @@ public class ChatTest extends WebDriverTestBase {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("typingIndicator")));
         
         // Get the last assistant message text, retrying on stale element
-        return wait.until(d -> {
+        String response = wait.until(d -> {
             List<WebElement> assistantMessages = d.findElements(
                 By.cssSelector("#chatMessages .ox-chat-message.assistant .ox-chat-message-content"));
             if (assistantMessages.isEmpty()) {
@@ -148,6 +148,17 @@ public class ChatTest extends WebDriverTestBase {
             }
             String text = assistantMessages.get(assistantMessages.size() - 1).getText();
             return text.isEmpty() ? null : text;
+        });
+        waitForUIRefresh();
+        return response;
+    }
+    
+    private void waitForUIRefresh() {
+        WebDriverWait wait = new WebDriverWait(getDriver(), Duration.ofSeconds(10));
+        wait.ignoring(StaleElementReferenceException.class);
+        wait.until(d -> {
+            WebElement loading = d.findElement(By.id("ox_chattest_" + getModule() + "__loading"));
+            return !"true".equals(loading.getAttribute("value"));
         });
     }
     

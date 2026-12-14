@@ -90,11 +90,6 @@ public class ChatEndpoint {
 				log.debug("Response to the user: " + plainResponse.substring(0, Math.min(500, plainResponse.length())));
 			}
 			
-			if (htmlResponse != null) {
-				// Send response back to client
-				session.getBasicRemote().sendText(htmlResponse);
-			}
-			
 			// Check if filter list is needed
 			Map<String, String> filterValues = service.consumePendingFilterValues(sessionId);
 			if (filterValues != null) {
@@ -112,6 +107,11 @@ public class ChatEndpoint {
 			// a filter was sent, because that filter already refreshes the list
 			if (service.consumeRefreshUINeeded(sessionId) && filterValues == null) {
 				session.getBasicRemote().sendText("__REFRESH_UI__");
+			}
+			
+			if (htmlResponse != null) {
+				// Send response after UI commands, so clients can synchronize with the refresh
+				session.getBasicRemote().sendText(htmlResponse);
 			}
 			
 		} catch (ChatException e) {
