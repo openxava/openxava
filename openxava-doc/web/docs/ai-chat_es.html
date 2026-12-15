@@ -95,14 +95,16 @@ permitiendo consultas complejas como <i>"Dime qué productos se han facturado en
 	<li><i>"Muéstrame las facturas de 2025 del cliente John Cage"</i></li>
 	<li><i>"Filtra las facturas con fecha 13/8/2024"</i></li>
 	<li><i>"Muestra las facturas de agosto, de todos los años"</i></li>
+	<li><i>"Filtra las facturas del año pasado"</i> (desde v8.1)</li>
 	<li><i>"Muestra las facturas con total mayor a 60000"</i></li>
 	<li><i>"Quita el filtro"</i></li>
 </ul>
 
 <p>El filtrado funciona con múltiples campos, fechas y comparadores (mayor que, menor que, 
-etc.). Cuando el usuario está en modo lista del módulo correspondiente, el filtro se aplica 
-directamente a la lista. Cuando está en modo detalle o en un módulo diferente, los resultados 
-se devuelven en la respuesta del chat.</p>
+etc.). Desde v8.1 el chat conoce la fecha actual, así que se pueden usar fechas relativas 
+como "el año pasado" o "este mes" en los filtros. Cuando el usuario está en modo lista del 
+módulo correspondiente, el filtro se aplica directamente a la lista. Cuando está en modo 
+detalle o en un módulo diferente, los resultados se devuelven en la respuesta del chat.</p>
 
 <h3 id="ordenar-listas">Ordenar listas <em>(nuevo en v8.1)</em></h3>
 

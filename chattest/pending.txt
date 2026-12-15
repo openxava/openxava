@@ -1,7 +1,5 @@
 Pending ordering list (for humans) TMR
 --------------------------------------
-TMR assertFilterFromCurrentDate() QUE SE LLAMA DE testFilterList() PROBADO
-TRM  TENDRÍA QUE AÑADIRLO COMO NUEVA ENTRADA EN CHANGELOG. ¿MODIFICAR DOC?
 - Probarlos en español, a mano:
     assertOrderListInModule (Customer):
         "Ordena por nombre"

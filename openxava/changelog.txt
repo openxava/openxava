@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- AI chat knows the current date, so users can filter with relative dates like 'this month' or 'last year'.
 - AI chat sorts the list of the current module from natural language, respecting active filters.
 - New orderBy(String property, boolean descending) and clearOrder() methods in Tab.
 - Fix: AI chat fails to filter the list when using the year, month or year/month comparators.
