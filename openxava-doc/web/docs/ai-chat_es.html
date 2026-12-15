@@ -37,6 +37,7 @@
 	<div style="margin-left: 2em;"><a href="#caracteristicas">Características para usuarios finales</a></div>
 	<div style="margin-left: 3em;"><a href="#consultar-datos">Consultar datos</a></div>
 	<div style="margin-left: 3em;"><a href="#filtrar-listas">Filtrar listas</a></div>
+	<div style="margin-left: 3em;"><a href="#ordenar-listas">Ordenar listas (nuevo en v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#modificar-datos">Modificar datos</a></div>
 	<div style="margin-left: 3em;"><a href="#crear-datos">Crear datos (nuevo en v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#soporte-multilingue">Soporte multilingüe</a></div>
@@ -94,14 +95,38 @@ permitiendo consultas complejas como <i>"Dime qué productos se han facturado en
 	<li><i>"Muéstrame las facturas de 2025 del cliente John Cage"</i></li>
 	<li><i>"Filtra las facturas con fecha 13/8/2024"</i></li>
 	<li><i>"Muestra las facturas de agosto, de todos los años"</i></li>
+	<li><i>"Filtra las facturas del año pasado"</i> (desde v8.1)</li>
 	<li><i>"Muestra las facturas con total mayor a 60000"</i></li>
 	<li><i>"Quita el filtro"</i></li>
 </ul>
 
 <p>El filtrado funciona con múltiples campos, fechas y comparadores (mayor que, menor que, 
-etc.). Cuando el usuario está en modo lista del módulo correspondiente, el filtro se aplica 
-directamente a la lista. Cuando está en modo detalle o en un módulo diferente, los resultados 
-se devuelven en la respuesta del chat.</p>
+etc.). Desde v8.1 el chat conoce la fecha actual, así que se pueden usar fechas relativas 
+como "el año pasado" o "este mes" en los filtros. Cuando el usuario está en modo lista del 
+módulo correspondiente, el filtro se aplica directamente a la lista. Cuando está en modo 
+detalle o en un módulo diferente, los resultados se devuelven en la respuesta del chat.</p>
+
+<h3 id="ordenar-listas">Ordenar listas <em>(nuevo en v8.1)</em></h3>
+
+<p>Desde OpenXava 8.1 los usuarios pueden ordenar la lista actual usando lenguaje natural:</p>
+<ul>
+	<li><i>"Ordena los clientes por nombre"</i></li>
+	<li><i>"Ahora al revés"</i></li>
+	<li><i>"Ordena las facturas por fecha descendente"</i></li>
+	<li><i>"Filtra las facturas del año 2025 y ordénalas por fecha ascendente"</i></li>
+	<li><i>"Mostrar todos pero ordenados descendentemente"</i></li>
+	<li><i>"Quita la ordenación"</i></li>
+</ul>
+
+<p>La ordenación se aplica a la lista visible cuando el usuario está en modo lista del 
+módulo correspondiente, y respeta los filtros activos: ordenar no quita el filtro actual. 
+El usuario también puede combinar filtrado y ordenación en una única petición. Expresiones 
+como "últimas", "recientes" o "nuevas" implican orden descendente por la propiedad de 
+fecha. Quitar la ordenación devuelve la lista a su orden por defecto.</p>
+
+<p>Solo se pueden usar para ordenar las columnas visibles de la lista. En modo detalle no 
+se puede ordenar la lista; en ese caso el chat responde en la conversación en vez de 
+cambiar la lista.</p>
 
 <h3 id="modificar-datos">Modificar datos</h3>
 

@@ -85,9 +85,9 @@ public class ChatEndpoint {
 			// Process the message with the chat service (returns HTML)
 			String htmlResponse = service.chat(sessionId, httpSession, rawMessage);
 			
-			if (htmlResponse != null) {
-				// Send response back to client
-				session.getBasicRemote().sendText(htmlResponse);
+			if (log.isDebugEnabled() && htmlResponse != null) {
+				String plainResponse = htmlResponse.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+				log.debug("Response to the user: " + plainResponse.substring(0, Math.min(500, plainResponse.length())));
 			}
 			
 			// Check if filter list is needed
@@ -103,9 +103,15 @@ public class ChatEndpoint {
 				json.append("}");
 				session.getBasicRemote().sendText("__FILTER_LIST__:" + json);
 			}
-			// Check if UI refresh is needed after update
-			else if (service.consumeRefreshUINeeded(sessionId)) {
+			// Check if UI refresh is needed after update. The flag is consumed even when
+			// a filter was sent, because that filter already refreshes the list
+			if (service.consumeRefreshUINeeded(sessionId) && filterValues == null) {
 				session.getBasicRemote().sendText("__REFRESH_UI__");
+			}
+			
+			if (htmlResponse != null) {
+				// Send response after UI commands, so clients can synchronize with the refresh
+				session.getBasicRemote().sendText(htmlResponse);
 			}
 			
 		} catch (ChatException e) {

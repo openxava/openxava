@@ -1830,6 +1830,43 @@ public class Tab implements java.io.Serializable, Cloneable {
 		condition = null;		
 	}
 	
+	/**
+	 * Orders by the specified property in the specified direction.
+	 * <p>
+	 * Unlike {@link #orderBy(String)}, which toggles the direction on each call,
+	 * this method sets the direction deterministically. The current order, if any,
+	 * is moved to the secondary order, just as when clicking on a column header.
+	 * 
+	 * @since 8.1
+	 */
+	public void orderBy(String property, boolean descending) {
+		if (Is.equal(property, orderBy)) {
+			setConditionParameters();
+			descendingOrder = descending;
+			condition = null;
+		}
+		else {
+			orderBy(property); // Moves the current order to the secondary one
+			descendingOrder = descending;
+		}
+	}
+	
+	/**
+	 * Clears the explicit ordering set with {@link #orderBy(String)} or {@link #orderBy(String, boolean)}.
+	 * <p>
+	 * The list goes back to the default order defined with &lt;tab&gt; or @Tab,
+	 * or to the natural order if no default order is defined.
+	 * 
+	 * @since 8.1
+	 */
+	public void clearOrder() {
+		orderBy = null;
+		orderBy2 = null;
+		descendingOrder = false;
+		descendingOrder2 = false;
+		condition = null;		
+	}
+	
 	public String getOrderBy() {
 		return orderBy;
 	}
@@ -1937,13 +1974,26 @@ public class Tab implements java.io.Serializable, Cloneable {
 	
 	/** @since 5.9 */
 	public void setConditionParameters() { 
-		if (!conditionJustCleared) {
+		if (!conditionJustCleared && isRequestUsable()) {
 			String collectionPrefix = getCollectionPrefix();		
 			setConditionComparators(collectionPrefix);
 			setConditionValues(collectionPrefix);
 			setConditionValuesTo(collectionPrefix);
 		}
 		conditionJustCleared = false;
+	}
+	
+	private boolean isRequestUsable() {
+		// The request can be null or recycled when the tab is used outside an HTTP
+		// request, like from the AI chat websocket. In that case there is nothing to sync
+		if (request == null) return false;
+		try {
+			request.getParameter("tabObject");
+			return true;
+		}
+		catch (IllegalStateException ex) {
+			return false;
+		}
 	}
 	
 	private String getCollectionPrefix() {

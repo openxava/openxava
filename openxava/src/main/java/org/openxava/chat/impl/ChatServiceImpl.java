@@ -42,7 +42,7 @@ public class ChatServiceImpl implements IChatService {
 			2. Before loading data, THINK about what you really need. Don't load all entities - only the ones required to answer the question.
 			3. For aggregation questions (max, min, sum, count, most, least), use findEntitiesByCondition with appropriate conditions instead of loading all data.
 			4. Keep your responses concise and focused on answering the user's question.
-			5. CRITICAL: Each user message starts with a [Context: ...] line indicating the module and mode (list or detail) the user is viewing right now. When the user asks to show/display/filter data of the SAME entity of that module and the mode is list, ALWAYS use filterList, NOT findEntitiesByCondition. Otherwise (detail mode or a different entity) use findEntitiesByCondition and show the data in the chat, NEVER ask the user to change the mode or module. The user may have changed modules since the last message, so always use the context of the latest message.
+			5. CRITICAL: Each user message starts with a [Context: ...] line indicating the module and mode (list or detail) the user is viewing right now. FIRST determine which entity the user is talking about, using the whole conversation: references like "them", "it", "the first one" or "these" usually refer to entities mentioned in previous messages, which are often NOT the entity of the current module. ONLY THEN, when the user asks to show/display/filter data of the SAME entity of that module and the mode is list, ALWAYS use filterList, NOT findEntitiesByCondition. Otherwise (detail mode or a different entity) use findEntitiesByCondition and show the data in the chat, NEVER ask the user to change the mode or module. The user may have changed modules since the last message, so always use the context of the latest message.
 			6. To create new records use createEntity. To create several records call createEntity once per record. If required data is missing and the user has not left the decision to you (e.g. "your choice"), ASK the user instead of inventing data. NEVER change the module automatically.
 			""")
 		String chat(String userMessage);
@@ -173,9 +173,13 @@ public class ChatServiceImpl implements IChatService {
 	@Override
 	public boolean consumeRefreshUINeeded(String sessionId) {
 		boolean result = false;
+		EntityTools entityTools = entityToolsMap.get(sessionId);
+		if (entityTools != null) {
+			result = entityTools.consumeRefreshUINeeded();
+		}
 		EntityModifyTools entityModifyTools = entityModifyToolsMap.get(sessionId);
 		if (entityModifyTools != null) {
-			result = entityModifyTools.consumeRefreshUINeeded();
+			result = entityModifyTools.consumeRefreshUINeeded() || result;
 		}
 		EntityCreateTools entityCreateTools = entityCreateToolsMap.get(sessionId);
 		if (entityCreateTools != null) {

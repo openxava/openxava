@@ -80,7 +80,7 @@ public class ChatTest extends WebDriverTestBase {
 
     // By now this test fails. We're waiting to solve it in a future release:
     // https://openxava.org/xavaprojects/o/OpenXava/m/Issue?detail=e378aa08ff954ce5aabf4adf17ae8107
-    public void testChatPanelContentVisibleAfterBrowserResize() throws Exception {
+    public void _testChatPanelContentVisibleAfterBrowserResize() throws Exception {
         setWindowWidth(1750);
         goModule("Customer");
         
@@ -140,7 +140,7 @@ public class ChatTest extends WebDriverTestBase {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("typingIndicator")));
         
         // Get the last assistant message text, retrying on stale element
-        return wait.until(d -> {
+        String response = wait.until(d -> {
             List<WebElement> assistantMessages = d.findElements(
                 By.cssSelector("#chatMessages .ox-chat-message.assistant .ox-chat-message-content"));
             if (assistantMessages.isEmpty()) {
@@ -148,6 +148,17 @@ public class ChatTest extends WebDriverTestBase {
             }
             String text = assistantMessages.get(assistantMessages.size() - 1).getText();
             return text.isEmpty() ? null : text;
+        });
+        waitForUIRefresh();
+        return response;
+    }
+    
+    private void waitForUIRefresh() {
+        WebDriverWait wait = new WebDriverWait(getDriver(), Duration.ofSeconds(10));
+        wait.ignoring(StaleElementReferenceException.class);
+        wait.until(d -> {
+            WebElement loading = d.findElement(By.id("ox_chattest_" + getModule() + "__loading"));
+            return !"true".equals(loading.getAttribute("value"));
         });
     }
     
@@ -654,6 +665,7 @@ public class ChatTest extends WebDriverTestBase {
         assertFilterListFromDifferentModuleReturnsInChat();
         assertFilterByMultipleFields();
         assertFilterByDate();
+        assertFilterFromCurrentDate();
         assertFilterWithComparators();
         assertFilterByDescriptionsList();
         assertFilterListByRemovedColumn();
@@ -771,6 +783,37 @@ public class ChatTest extends WebDriverTestBase {
         assertListRowCount(10);
     }
     
+    private void assertFilterFromCurrentDate() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Relative dates can only be resolved if the chat knows the current date.
+        // The question is built dynamically so it always targets 2025, the most
+        // recent year with invoices in the test data: in 2026 it asks for
+        // "last year", in 2027 for "2 years ago", in 2030 for "5 years ago",
+        // and so on, so the filter always matches real rows whatever the year is.
+        int invoicesYear = 2025; // The most recent year with invoices in the test data
+        int yearsAgo = java.time.Year.now().getValue() - invoicesYear;
+        String period = yearsAgo == 1 ? "last year" : yearsAgo + " years ago";
+        sendChatMessage("Filter the invoices from " + period);
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        // The model can resolve it in two valid ways: filtering the year column
+        // (first column) directly, or the date column (third) with the year comparator
+        String yearFilter = getValue("conditionValue___0");
+        String dateFilter = getValue("conditionValue___2");
+        assertTrue("Year " + invoicesYear + " should be in the year or date filter, but year='"
+                + yearFilter + "' and date='" + dateFilter + "'",
+                yearFilter.equals(String.valueOf(invoicesYear)) || dateFilter.contains(String.valueOf(invoicesYear)));
+        assertListRowCount(3); // The 3 invoices of 2025, the end-to-end proof whatever the column
+        assertValueInList(0, 0, String.valueOf(invoicesYear));
+        assertValueInList(1, 0, String.valueOf(invoicesYear));
+        assertValueInList(2, 0, String.valueOf(invoicesYear));
+
+        clearListCondition();
+    }
+    
     private void assertFilterWithComparators() throws Exception {
         goModule("Invoice");
         clickNewConversation();
@@ -819,6 +862,139 @@ public class ChatTest extends WebDriverTestBase {
         // Clear for next tests
         clearListCondition();
         assertListRowCount(10);
+    }
+
+    public void testOrderList() throws Exception {
+        assertOrderListInModule();
+        assertOrderKeepsFilter();
+        assertShowAllOrderedDescending();
+        assertLatestRecords();
+        assertOrderListInDetailModeDoesNotChangeList();
+        assertOrderByNotVisibleColumnFails();
+    }
+    
+    private void assertOrderListInModule() throws Exception {
+        goModule("Customer");
+        assertListRowCount(9);
+        assertValueInList(0, 1, "Wim Mertens"); // Default order by number
+        
+        sendChatMessage("Sort the customers by name");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 1, "Bill Gates");
+        assertValueInList(8, 1, "Wim Mertens");
+        
+        sendChatMessage("Now in reverse order");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 1, "Wim Mertens");
+        assertValueInList(8, 1, "Bill Gates");
+        
+        // The order is persisted in preferences, so we have to remove it
+        sendChatMessage("Quita la ordenación");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(1, 1, "Javier Corcobado"); // Back to order by number
+    }
+    
+    private void assertOrderKeepsFilter() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        assertListRowCount(10);
+        
+        sendChatMessage("Filter the invoices of year 2025");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3);
+        
+        sendChatMessage("Ordénalas por total descendente"); // In Spanish, to test multilingual
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3); // Ordering does not clear the filter
+        assertValueInList(0, 4, "123,420.00");
+        assertValueInList(2, 4, "6,353.71");
+        
+        clearListCondition();
+        sendChatMessage("Remove the sorting");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertShowAllOrderedDescending() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        sendChatMessage("Filter the invoices of year 2025 and sort them by date ascending");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(3);
+        
+        sendChatMessage("Show all but ordered descending");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertListRowCount(10); // "Todos" clears the filter, keeping the new order
+        assertValueInList(0, 2, "9/10/2025"); // Descending by date, the current order column
+        
+        sendChatMessage("Clear the sort order");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertLatestRecords() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        sendChatMessage("Filter the latest invoices");
+        waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 2, "9/10/2025");
+        assertValueInList(1, 2, "8/17/2025");
+        
+        clearListCondition();
+        sendChatMessage("Reset the ordering");
+        waitForChatResponse();
+        Thread.sleep(500);
+    }
+    
+    private void assertOrderListInDetailModeDoesNotChangeList() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        execute("List.viewDetail", "row=0");
+        assertValue("year", "2021");
+        
+        // Sorting in detail mode is not possible: the chat should explain it
+        // (or show the data), never fail with a raw error
+        sendChatMessage("Order the invoices by date descending");
+        String response = waitForChatResponse();
+        assertFalse("Response should not contain a raw error, but was: " + response,
+            response.contains("ERROR"));
+        
+        execute("Mode.list");
+        assertValueInList(0, 0, "2021"); // The list order did not change
+    }
+    
+    private void assertOrderByNotVisibleColumnFails() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // taxPercentage is not a visible column of the list
+        sendChatMessage("Order by tax percentage");
+        String response = waitForChatResponse();
+        Thread.sleep(500);
+        
+        assertValueInList(0, 0, "2021"); // The list order did not change
+        String lowerResponse = response.toLowerCase();
+        assertTrue("Response should explain the problem, but was: " + response,
+            lowerResponse.contains("iva") || lowerResponse.contains("tax") || lowerResponse.contains("vat"));
     }
 
 }

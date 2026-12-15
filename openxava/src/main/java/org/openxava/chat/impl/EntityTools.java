@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpSession;
 
 import org.openxava.controller.*;
 import org.openxava.jpa.XPersistence;
+import org.openxava.util.Is;
 import org.openxava.util.Messages;
 import org.openxava.view.View;
 import org.openxava.web.WebEditors;
@@ -202,30 +203,36 @@ public class EntityTools extends BaseEntityTools {
 		try {
 			Tab tab = getTab(entity);
 			condition = normalizeCondition(condition, tab);
+			String originalBaseCondition = tab.getBaseCondition();
 			tab.setBaseCondition(condition);
 			List<Map<String, Object>> records = new ArrayList<>();
 			
 			// TODO Optimize to load the first 600 records at once
-			IXTableModel tableModel = tab.getTableModel();
-			if (tableModel.getTotalSize() < 0) {
-				XPersistence.rollback();
-				throw new IllegalArgumentException("ERROR: Invalid condition: " + condition + ". The query failed, so it is unknown whether there are matching records. Check that the property names exist and that the values match the property types.");
+			try {
+				IXTableModel tableModel = tab.getTableModel();
+				if (tableModel.getTotalSize() < 0) {
+					XPersistence.rollback();
+					throw new IllegalArgumentException("ERROR: Invalid condition: " + condition + ". The query failed, so it is unknown whether there are matching records. Check that the property names exist and that the values match the property types.");
+				}
+				int columnCount = tableModel.getColumnCount();
+				
+				for (int row = 0; row < tableModel.getRowCount() && row < MAX_RECORDS; row++) {
+					Map<String, Object> record = new HashMap<>();				
+					for (int col = 0; col < columnCount; col++) {
+						String columnName = tab.getMetaProperty(col).getQualifiedName();
+						Object value = tableModel.getValueAt(row, col);
+						record.put(columnName, value);
+					}
+					try {
+						record.put("hiddenKey", tableModel.getObjectAt(row));
+					} catch (FinderException ex) {
+						log.warn(ex.getMessage(), ex); // TODO Handle this better
+					}
+					records.add(record);
+				}
 			}
-			int columnCount = tableModel.getColumnCount();
-			
-			for (int row = 0; row < tableModel.getRowCount() && row < MAX_RECORDS; row++) {
-				Map<String, Object> record = new HashMap<>();				
-				for (int col = 0; col < columnCount; col++) {
-					String columnName = tab.getMetaProperty(col).getQualifiedName();
-					Object value = tableModel.getValueAt(row, col);
-					record.put(columnName, value);
-				}
-				try {
-					record.put("hiddenKey", tableModel.getObjectAt(row));
-				} catch (FinderException ex) {
-					log.warn(ex.getMessage(), ex); // TODO Handle this better
-				}
-				records.add(record);
+			finally {
+				tab.setBaseCondition(originalBaseCondition); // The tab is cached and reused by other tools, so restore its condition
 			}
 			
 			log.debug("[TOOL] findEntities(entity=" + entity + ") returning " + records.size() + " records");
@@ -286,7 +293,25 @@ public class EntityTools extends BaseEntityTools {
 			if (currentModuleName == null) return null;
 			ModuleManager manager = (ModuleManager) context.get(application, currentModuleName, "manager");
 			String mode = manager.isDetailMode() ? "detail" : "list";
-			return "[Context: the user is currently viewing the " + currentModuleName + " module in " + mode + " mode]";
+			StringBuilder sb = new StringBuilder("[Context: today is ");
+			sb.append(java.time.LocalDate.now()); // ISO format yyyy-MM-dd
+			sb.append(". The user is currently viewing the ").append(currentModuleName);
+			sb.append(" module in ").append(mode).append(" mode");
+			if ("list".equals(mode)) {
+				Tab tab = (Tab) context.get(application, currentModuleName, "xava_tab");
+				if (tab != null) {
+					String orderBy = tab.getOrderBy();
+					if (orderBy == null) {
+						sb.append(", ordered by the default order");
+					}
+					else {
+						sb.append(", ordered by ").append(orderBy);
+						sb.append(tab.isOrderDescending(orderBy) ? " descending" : " ascending");
+					}
+				}
+			}
+			sb.append("]");
+			return sb.toString();
 		} catch (Exception ex) {
 			log.warn(ex.getMessage(), ex);
 			return null;
@@ -301,7 +326,7 @@ public class EntityTools extends BaseEntityTools {
 	 * @param comparatorsJson JSON object with property names and their comparators (optional)
 	 * @return A confirmation message or error description
 	 */
-	@Tool("Filter the visible list in the UI. Use this ONLY when the user wants to VISUALIZE/DISPLAY data in the list (e.g., 'show me customers from Madrid', 'display invoices from 2024', 'filter products by category'). This tool updates the UI but does NOT return data. If the user ASKS FOR SPECIFIC DATA to answer in the chat (e.g., 'give me the address', 'what is the price', 'tell me the total'), use findEntitiesByCondition instead to get the data. Before calling, use getEntityProperties to get the exact property names. If the entity does not match the current module or user is in detail mode, this tool will fail. IMPORTANT: For date values, ALWAYS use ISO format yyyy-MM-dd (e.g., 2024-08-13). Available comparators: For numbers/dates: eq (=, default), ne (<>), gt (>), lt (<), ge (>=), le (<=). For strings: contains (default), starts, ends, not_contains, empty, not_empty. For dates also: year, month, year_month. To clear the filter, call with empty JSON objects {}.")
+	@Tool("Filter the visible list in the UI. Use this ONLY when the user wants to VISUALIZE/DISPLAY data in the list (e.g., 'show me customers from Madrid', 'display invoices from 2024', 'filter products by category'). This tool updates the UI but does NOT return data. If the user ASKS FOR SPECIFIC DATA to answer in the chat (e.g., 'give me the address', 'what is the price', 'tell me the total'), use findEntitiesByCondition instead to get the data. Before calling, use getEntityProperties to get the exact property names. If the entity does not match the current module or user is in detail mode, this tool will fail. IMPORTANT: For date values, ALWAYS use ISO format yyyy-MM-dd (e.g., 2024-08-13). Available comparators: For numbers/dates: eq (=, default), ne (<>), gt (>), lt (<), ge (>=), le (<=). For strings: contains (default), starts, ends, not_contains, empty, not_empty. For dates also: year, month, year_month. To clear the filter, call with empty JSON objects {}. This tool does NOT change the list order: to sort the list use orderList.")
 	public String filterList(
 			@P("The entity the user is asking about, e.g. Invoice, Customer, Product") String entity,
 			@P("JSON object with property names and their filter values, e.g. {\"year\": \"2023\", \"amount\": \"60000\"}. Use {} to clear the filter.") String valuesJson,
@@ -311,37 +336,11 @@ public class EntityTools extends BaseEntityTools {
 		try {
 			Map<String, String> values = toStringMap(valuesJson);
 			Map<String, String> comparators = toStringMap(comparatorsJson);
-			setupWindowId();
 			
-			Modules modules = (Modules) session.getAttribute("modules");
-			if (modules == null) {
-				return "ERROR: No modules available in session.";
-			}
-			
-			String currentModuleName = modules.getCurrentModuleName();
-			if (currentModuleName == null) {
-				log.debug("[DEBUG] No current module selected");
-				return "ERROR: No current module selected.";
-			}
-
-			// Check if the requested entity matches the current module
-			if (entity != null && !entity.equalsIgnoreCase(currentModuleName)) {
-				log.debug("[DEBUG] Entity mismatch - current: " + currentModuleName + ", requested: " + entity);
-				return "ERROR: Cannot filter. The user is viewing '" + currentModuleName + "' but asked about '" + entity + "'. Use findEntitiesByCondition to get data from a different entity.";
-			}
-
-			// Check if the user is in list mode (not detail mode)
-			ModuleManager manager = (ModuleManager) context.get(application, currentModuleName, "manager");
-			if (manager != null && !manager.isListMode()) {
-				log.debug("[DEBUG] User is in detail mode, not list mode");
-				return "ERROR: Cannot filter. The user is in detail mode, not viewing the list. Use findEntitiesByCondition to return data in the chat.";
-			}
-
-			Tab tab = (Tab) context.get(application, currentModuleName, "xava_tab");
-			if (tab == null) {
-				log.debug("[DEBUG] No tab available for module: " + currentModuleName);
-				return "ERROR: No tab available for module " + currentModuleName;
-			}
+			CurrentModuleTab currentModuleTab = validateCurrentModuleListAccess(entity, "filter");
+			if (currentModuleTab.error != null) return currentModuleTab.error;
+			Tab tab = currentModuleTab.tab;
+			String currentModuleName = currentModuleTab.moduleName;
 			
 			List<MetaProperty> filterableProperties = tab.getMetaPropertiesNotCalculated();
 			int propertyCount = filterableProperties.size();
@@ -369,20 +368,44 @@ public class EntityTools extends BaseEntityTools {
 				String value = values != null ? values.get(propertyName) : null;
 				log.debug("[DEBUG] Processing property: " + propertyName + ", value: " + value);
 				
-				// Convert date values from yyyy-MM-dd to user locale format
+				// Resolve the comparator first, because it affects the expected value format
+				String comparator = comparators != null ? comparators.get(propertyName) : null;
+				String comparatorValue = null;
+				if (comparator != null && !comparator.isEmpty()) {
+					comparatorValue = mapComparator(comparator);
+					if (!prop.isDateType() && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
+							Tab.MONTH_COMPARATOR.equals(comparatorValue) ||
+							Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue))) {
+						log.debug("[DEBUG] Ignoring comparator " + comparatorValue + " for non-date property " + propertyName);
+						comparatorValue = null; // These comparators only exist for date properties
+					}
+				}
+				
+				// Convert date values from yyyy-MM-dd to the format expected by the filter
 				if (value != null && !value.isEmpty() && prop.isDateType()) {
 					// TODO Move this to a method
 					try {
 						java.time.LocalDate localDate = java.time.LocalDate.parse(value); // ISO format yyyy-MM-dd
-						Class<?> type = prop.getType();
-						log.debug("[DEBUG] Current locale: " + org.openxava.util.Locales.getCurrent());
-						if (java.time.LocalDate.class.isAssignableFrom(type)) {
-							value = WebEditors.format(null, prop, localDate, new Messages(), currentModuleName, true);
-						} else {
-							java.util.Date utilDate = java.sql.Date.valueOf(localDate);
-							value = WebEditors.format(null, prop, utilDate, new Messages(), currentModuleName, true);
+						if (Tab.MONTH_COMPARATOR.equals(comparatorValue)) {
+							value = String.valueOf(localDate.getMonthValue()); // month_comparator expects just the month number
 						}
-						log.debug("[DEBUG] Converted date to UI format: " + value);
+						else if (Tab.YEAR_COMPARATOR.equals(comparatorValue)) {
+							value = String.valueOf(localDate.getYear()); // year_comparator expects just the year number
+						}
+						else if (Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue)) {
+							value = localDate.getYear() + "/" + localDate.getMonthValue(); // year first, then month
+						}
+						else {
+							Class<?> type = prop.getType();
+							log.debug("[DEBUG] Current locale: " + org.openxava.util.Locales.getCurrent());
+							if (java.time.LocalDate.class.isAssignableFrom(type)) {
+								value = WebEditors.format(null, prop, localDate, new Messages(), currentModuleName, true);
+							} else {
+								java.util.Date utilDate = java.sql.Date.valueOf(localDate);
+								value = WebEditors.format(null, prop, utilDate, new Messages(), currentModuleName, true);
+							}
+							log.debug("[DEBUG] Converted date to UI format: " + value);
+						}
 					} catch (Exception e) {
 						log.debug("[DEBUG] Could not parse date: " + value + ", error: " + e.getMessage());
 					}
@@ -390,13 +413,8 @@ public class EntityTools extends BaseEntityTools {
 				
 				pendingFilterValues.put("conditionValue___" + i, value != null ? value : "");
 				
-				// Set comparator if specified
-				String comparator = comparators != null ? comparators.get(propertyName) : null;
-				if (comparator != null && !comparator.isEmpty()) {
-					String comparatorValue = mapComparator(comparator);
-					if (comparatorValue != null) {
-						pendingFilterValues.put("conditionComparator___" + i, comparatorValue);
-					}
+				if (comparatorValue != null) {
+					pendingFilterValues.put("conditionComparator___" + i, comparatorValue);
 				}
 			}
 			
@@ -416,6 +434,121 @@ public class EntityTools extends BaseEntityTools {
 			log.debug("[TOOL] filterList() took " + (System.currentTimeMillis() - startTime) + " ms");
 			return errorMessage;
 		}
+	}
+	
+	/**
+	 * Sorts the visible list in the UI by a property, or clears the sorting.
+	 * 
+	 * @param entity The entity name the user is asking about
+	 * @param property The property to sort by, or empty to clear the sorting
+	 * @param descending true for descending order, false for ascending
+	 * @return A confirmation message or error description
+	 */
+	@Tool("Sort the visible list in the UI. Use this when the user wants to ORDER/SORT the list displayed in the current module (e.g., 'sort by name', 'order the invoices by date descending', 'show all sorted descending'). This tool updates the UI but does NOT return data. Before calling, use getEntityProperties to get the exact property names. The property must be a visible column of the list. If the user does not specify a property, use the property of the current order shown in the context. For 'latest', 'recent' or 'newest' use descending order by the date property; use the today's date from the context for relative periods (e.g. 'last month'). If the entity does not match the current module or the user is in detail mode, this tool will fail. This tool does NOT filter: only when the user asks to sort AND in the same request asks to filter or to show all records, call filterList as well (with {} for all records).")
+	public String orderList(
+			@P("The entity the user is asking about, e.g. Invoice, Customer, Product") String entity,
+			@P("The property to sort by, e.g. name, date, total. Use exact names from getEntityProperties. Use an empty string to remove the sorting and go back to the default order.") String property,
+			@P("true for descending order, false for ascending order") boolean descending) {
+		long startTime = System.currentTimeMillis();
+		log.debug("[TOOL] orderList(entity=" + entity + ", property=" + property + ", descending=" + descending + ") called");
+		try {
+			CurrentModuleTab currentModuleTab = validateCurrentModuleListAccess(entity, "sort");
+			if (currentModuleTab.error != null) return currentModuleTab.error;
+			Tab tab = currentModuleTab.tab;
+			String currentModuleName = currentModuleTab.moduleName;
+			
+			String result;
+			if (property == null || property.isBlank()) {
+				tab.clearOrder();
+				result = "Sorting removed for " + currentModuleName + ". Back to the default order.";
+			}
+			else {
+				if (!Is.emptyString(tab.getGroupBy())) {
+					return "ERROR: Cannot sort. The list is grouped, sorting is not available for grouped lists.";
+				}
+				MetaProperty metaProperty = null;
+				for (MetaProperty mp : tab.getMetaProperties()) {
+					if (mp.getQualifiedName().equals(property)) {
+						metaProperty = mp;
+						break;
+					}
+				}
+				if (metaProperty == null) {
+					log.debug("[DEBUG] Property '" + property + "' is not visible in the list columns");
+					return "ERROR: Cannot sort. The property '" + property + "' is not a visible column in the list. Only visible columns can be used for sorting.";
+				}
+				if (!tab.isOrderCapable(metaProperty)) {
+					log.debug("[DEBUG] Property '" + property + "' is not sortable");
+					return "ERROR: Cannot sort. The property '" + property + "' cannot be used for sorting.";
+				}
+				tab.orderBy(property, descending);
+				result = "List of " + currentModuleName + " sorted by " + property + (descending ? " descending" : " ascending") + ".";
+			}
+			refreshUINeeded = true;
+			log.debug("[TOOL] orderList() returning: " + result);
+			log.debug("[TOOL] orderList() took " + (System.currentTimeMillis() - startTime) + " ms");
+			return result;
+		} catch (Exception ex) {
+			log.error(ex.getMessage(), ex);
+			String errorMessage = "ERROR sorting list: " + ex.getMessage();
+			log.debug("[TOOL] orderList() returning: " + errorMessage);
+			log.debug("[TOOL] orderList() took " + (System.currentTimeMillis() - startTime) + " ms");
+			return errorMessage;
+		}
+	}
+	
+	/**
+	 * Validates that the user is viewing the list of the module for the requested entity
+	 * and returns its tab. Used by filterList and orderList.
+	 */
+	private CurrentModuleTab validateCurrentModuleListAccess(String entity, String action) {
+		CurrentModuleTab result = new CurrentModuleTab();
+		setupWindowId();
+		
+		Modules modules = (Modules) session.getAttribute("modules");
+		if (modules == null) {
+			result.error = "ERROR: No modules available in session.";
+			return result;
+		}
+		
+		String currentModuleName = modules.getCurrentModuleName();
+		if (currentModuleName == null) {
+			log.debug("[DEBUG] No current module selected");
+			result.error = "ERROR: No current module selected.";
+			return result;
+		}
+
+		// Check if the requested entity matches the current module
+		if (entity != null && !entity.equalsIgnoreCase(currentModuleName)) {
+			log.debug("[DEBUG] Entity mismatch - current: " + currentModuleName + ", requested: " + entity);
+			result.error = "ERROR: Cannot " + action + ". The user is viewing '" + currentModuleName + "' but asked about '" + entity + "'. Use findEntitiesByCondition to get data from a different entity.";
+			return result;
+		}
+
+		// Check if the user is in list mode (not detail mode)
+		ModuleManager manager = (ModuleManager) context.get(application, currentModuleName, "manager");
+		if (manager != null && !manager.isListMode()) {
+			log.debug("[DEBUG] User is in detail mode, not list mode");
+			result.error = "ERROR: Cannot " + action + ". The user is in detail mode, not viewing the list. Use findEntitiesByCondition to return data in the chat.";
+			return result;
+		}
+
+		Tab tab = (Tab) context.get(application, currentModuleName, "xava_tab");
+		if (tab == null) {
+			log.debug("[DEBUG] No tab available for module: " + currentModuleName);
+			result.error = "ERROR: No tab available for module " + currentModuleName;
+			return result;
+		}
+		
+		result.tab = tab;
+		result.moduleName = currentModuleName;
+		return result;
+	}
+	
+	private static class CurrentModuleTab {
+		Tab tab;
+		String moduleName;
+		String error;
 	}
 	
 	private Map<String, String> toStringMap(String json) {

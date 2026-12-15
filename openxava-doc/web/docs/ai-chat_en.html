@@ -37,6 +37,7 @@
 	<div style="margin-left: 2em;"><a href="#features">Features for end users</a></div>
 	<div style="margin-left: 3em;"><a href="#querying-data">Querying data</a></div>
 	<div style="margin-left: 3em;"><a href="#filtering-lists">Filtering lists</a></div>
+	<div style="margin-left: 3em;"><a href="#sorting-lists">Sorting lists (new in v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#modifying-data">Modifying data</a></div>
 	<div style="margin-left: 3em;"><a href="#creating-data">Creating data (new in v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#multilingual-support">Multilingual support</a></div>
@@ -94,14 +95,38 @@ allowing complex queries like <i>"Tell me what products have been invoiced in in
 	<li><i>"Show me invoices from 2025 for customer John Cage"</i></li>
 	<li><i>"Filter invoices with date 8/13/2024"</i></li>
 	<li><i>"Show invoices from August, from all years"</i></li>
+	<li><i>"Filter the invoices from last year"</i> (since v8.1)</li>
 	<li><i>"Show invoices with total greater than 60000"</i></li>
 	<li><i>"Clear the filter"</i></li>
 </ul>
 
 <p>The filtering works with multiple fields, dates, and comparators (greater than, less than, 
-etc.). When the user is in list mode of the corresponding module, the filter is applied 
-directly to the list. When in detail mode or a different module, the results are returned 
-in the chat response.</p>
+etc.). Since v8.1 the chat knows the current date, so relative dates such as "last year" 
+or "this month" can be used in filters. When the user is in list mode of the corresponding 
+module, the filter is applied directly to the list. When in detail mode or a different 
+module, the results are returned in the chat response.</p>
+
+<h3 id="sorting-lists">Sorting lists <em>(new in v8.1)</em></h3>
+
+<p>Since OpenXava 8.1 users can sort the current list using natural language:</p>
+<ul>
+	<li><i>"Sort the customers by name"</i></li>
+	<li><i>"Now in reverse"</i></li>
+	<li><i>"Order the invoices by date descending"</i></li>
+	<li><i>"Filter the invoices for 2025 and sort them by date ascending"</i></li>
+	<li><i>"Show all but sorted descending"</i></li>
+	<li><i>"Remove the sort"</i></li>
+</ul>
+
+<p>The sorting is applied to the visible list when the user is in list mode of the 
+corresponding module, and it respects the active filters: sorting does not clear the 
+current filter. The user can also combine filtering and sorting in a single request. 
+Expressions like "latest", "recent" or "newest" imply descending order by the date 
+property. Removing the sort returns the list to its default order.</p>
+
+<p>Only visible columns of the list can be used for sorting. In detail mode the list 
+cannot be sorted; in that case the chat answers in the conversation instead of changing 
+the list.</p>
 
 <h3 id="modifying-data">Modifying data</h3>
 
