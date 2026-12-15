@@ -799,9 +799,18 @@ public class ChatTest extends WebDriverTestBase {
         waitForChatResponse();
         Thread.sleep(500);
         
-        assertValue("conditionValue___0", String.valueOf(invoicesYear)); // year is the first column
-        assertListRowCount(3); // The 3 invoices of 2025, proving end-to-end resolution
-        
+        // The model can resolve it in two valid ways: filtering the year column
+        // (first column) directly, or the date column (third) with the year comparator
+        String yearFilter = getValue("conditionValue___0");
+        String dateFilter = getValue("conditionValue___2");
+        assertTrue("Year " + invoicesYear + " should be in the year or date filter, but year='"
+                + yearFilter + "' and date='" + dateFilter + "'",
+                yearFilter.equals(String.valueOf(invoicesYear)) || dateFilter.contains(String.valueOf(invoicesYear)));
+        assertListRowCount(3); // The 3 invoices of 2025, the end-to-end proof whatever the column
+        assertValueInList(0, 0, String.valueOf(invoicesYear));
+        assertValueInList(1, 0, String.valueOf(invoicesYear));
+        assertValueInList(2, 0, String.valueOf(invoicesYear));
+
         clearListCondition();
     }
     
