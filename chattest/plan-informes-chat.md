@@ -263,7 +263,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
 - [x] **Fase 4. Tarjeta.** Consumir `pendingReports` en `ChatServiceImpl.chat()`, generar el
       HTML de la tarjeta y añadir los estilos `ox-chat-report` en `chat.css`. Comprobar que la
       tarjeta sobrevive a la restauración desde `sessionStorage`.
-- [ ] **Fase 5. Prompt.** Nueva regla en el system prompt y descripción final de la tool,
+- [x] **Fase 5. Prompt.** Nueva regla en el system prompt y descripción final de la tool,
       validadas con PromptLab de forma estadística (incluidas frases reales del log: "genere en
       pdf", "genera y entrega el PDF", "confirmo Clientes.pdf", "¿Puedes generar informes?",
       "Puedes generar un Excel con esas features?", "Sí, un .xlsx").
