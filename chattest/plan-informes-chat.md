@@ -255,7 +255,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
       columnas por defecto (la personalización no se puede cargar sin request de módulo).
 - [x] **Fase 1. Tests primero.** Escribir `testGenerateReport` y el helper `downloadReport` en
       `ChatTest`. Fallarán hasta terminar la fase 4.
-- [ ] **Fase 2. Registro y servlet.** Crear `ChatReports` (`@since 8.1`) y añadir el parámetro
+- [x] **Fase 2. Registro y servlet.** Crear `ChatReports` (`@since 8.1`) y añadir el parámetro
       `chatReport` en `GenerateReportServlet`. Comprobar que los botones PDF/Excel de la lista
       siguen funcionando igual.
 - [ ] **Fase 3. Tool `generateReport`.** Implementar en `EntityTools` los caminos 1a/1b, la

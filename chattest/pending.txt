@@ -1,3 +1,4 @@
 Pending reports from chat (for Humans) TMR
 ------------------------------------------
 - assertReportPdf() no comprueba el contenido, solo el tipo.
+- Pasar openxavatest completo, porque hemos tocado código del núcleo.
