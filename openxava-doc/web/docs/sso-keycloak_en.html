@@ -1,0 +1,119 @@
+<html>
+  <head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <title>SSO with Keycloak - OpenXava</title>
+    <link rel="stylesheet" href="static/style.css" type="text/css">
+    <link rel="stylesheet" href="highlight/highlight.css">
+    <link rel="stylesheet" href="highlight/highlightjs-copy.css">
+    <script src="highlight/highlight.js"></script>
+    <script src="highlight/highlightjs-copy.js"></script>
+    <script>
+      window.addEventListener('DOMContentLoaded', function () {
+        hljs.addPlugin(new CopyButtonPlugin({ autohide: false }));
+        hljs.highlightAll();
+      });
+    </script>
+  </head>
+  <body class="wiki">
+    <h1 id="toc0"> <span id="breadcrumbs"> <span id="openxava">
+      <a href="https://www.openxava.org/"><img src="static/openxava-logo.svg" alt="">openxava</a> </span>
+      / <a href="index_en.html">documentation</a> / </span>
+      SSO with Keycloak
+    </h1>
+    <p><em>All the features in this article are available only in
+      <a href="http://openxava.org/xavapro">XavaPro</a></em></p>
+    <p>Since XavaPro 8.1 you can configure user identification to use Keycloak, allowing you
+      to use <strong>Single Sign-On</strong> (SSO). This way, the user can authenticate once
+      and access all your XavaPro applications and other non-XavaPro applications that also
+      use Keycloak. Keycloak is an open source identity and access management solution that
+      you can host in your own infrastructure, so it is a good choice if you cannot or do not
+      want to depend on a cloud provider such as Azure AD. Furthermore, using Keycloak
+      enables you to utilize <strong>two-step authentication</strong> for your XavaPro
+      applications.</p>
+
+    <h2 id="sso-configuration">SSO configuration in XavaPro</h2>
+    <p>In the <em>Admin</em> folder, you have a module called SSO to configure Keycloak:</p>
+    <img src="files/sso-module-keycloak_en.png">
+    <p>If you check the <em>Enabled</em> checkbox and fill in the remaining fields with the
+      correct configuration of your Keycloak for your application, when you sign in, you will
+      have a new button labeled SIGN IN WITH KEYCLOAK:</p>
+    <img src="files/sign-in-with-keycloak_en.png">
+    <p>If the user clicks on SIGN IN WITH KEYCLOAK, he will be given the option to sign in
+      using his Keycloak credentials:</p>
+    <img src="files/keycloak-sign-in_en.png" alt="">
+    <p>Furthermore, if the user is already signed in on that browser, they will access the
+      application without being prompted for authentication. The user needs to exist in the
+      Keycloak realm, but it is not needed to register him manually in XavaPro. When a
+      Keycloak user authenticates against the application for the first time, if they don't
+      exist in XavaPro, they will be automatically registered. If the application has a
+      "keycloak" role defined, this role will be automatically assigned to the new user. If a
+      XavaPro user with the same name already exists, the Keycloak identity is linked to that
+      user on the first access, so no duplicate user is created.</p>
+    <p>Note that you can have Azure AD and Keycloak enabled at the same time, in that case
+      Azure AD drives the Single Sign-On flow, though the user can still use the
+      corresponding buttons to sign in with either provider.</p>
+
+    <h2 id="configure-keycloak">Configure the application in Keycloak</h2>
+    <p>If you already use Keycloak in your organization, you will be familiar with
+      configuring realms and clients. You will also know where to find the values for the
+      XavaPro SSO form. However, if you have never used Keycloak before, don't worry. Here is
+      a guide to help you register your application in Keycloak. Keycloak is open source and
+      free, you can download it from
+      <a href="https://www.keycloak.org/">https://www.keycloak.org/</a> and start it in
+      development mode with <code>bin/kc.bat start-dev</code> (Windows) or
+      <code>bin/kc.sh start-dev</code> (Linux). Then go to the administration console at
+      <a href="http://localhost:8080/admin">http://localhost:8080/admin</a> and create the
+      initial admin user.</p>
+
+    <h3 id="create-realm">Create a realm</h3>
+    <p>In Keycloak, applications and users are grouped in realms. Click on the realm
+      combo-box in the top left corner and then on <em>Create realm</em>. Type a name for
+      your realm, for example <em>mycompany</em>:</p>
+    <img src="files/keycloak-create-realm_en.png">
+
+    <h3 id="add-application">Add application (client) in Keycloak</h3>
+    <p>Let's assume that we have a XavaPro application called <em>invoicing</em> and we want
+      to register it in Keycloak. In the left menu, click on <em>Clients</em> and then on
+      <em>Create client</em>. In the <em>General settings</em> page, choose <em>OpenID
+      Connect</em> as client type and enter "invoicing" in the <em>Client ID</em> field:</p>
+    <img src="files/keycloak-create-client-general_en.png">
+    <p>In the <em>Capability config</em> page, make sure that <em>Client authentication</em>
+      is enabled:</p>
+    <img src="files/keycloak-create-client-capability_en.png">
+    <p>In the <em>Login settings</em> page, enter the following redirect URI in <em>Valid
+      redirect URIs</em>: <em>http://localhost:8080/invoicing/sso/keycloak/redirect</em> and
+      save the client:</p>
+    <img src="files/keycloak-create-client-redirect-uri_en.png">
+
+    <h3 id="copy-secret">Copy the client secret</h3>
+    <p>Once the client is created, open it and go to the <em>Credentials</em> tab. There you
+      will find the <em>Client Secret</em>. Copy it for use in the steps later. You'll need
+      this key later in your XavaPro SSO configuration.</p>
+    <img src="files/keycloak-client-secret_en.png">
+
+    <h3 id="create-users">Create users in Keycloak</h3>
+    <p>The users that will sign in to your application must exist in the Keycloak realm. In
+      the left menu, click on <em>Users</em> and then on <em>Create new user</em> to add
+      them. Remember to set a password for each user in the <em>Credentials</em> tab of the
+      user.</p>
+
+    <h2 id="configure-xavapro">Configure the Keycloak application in XavaPro</h2>
+    <p>In your XavaPro application, open the SSO module within the <em>Admin</em> folder and
+      fill in the required information of the Keycloak section:</p>
+    <ul>
+      <li>Enter the <em>Client id</em> in XavaPro with the <em>Client ID</em> you typed when
+        creating the client in Keycloak, "invoicing" in our example.</li>
+      <li>In the XavaPro <em>Issuer URI</em> field, enter the URL of your Keycloak server
+        followed by <em>/realms/</em> and the realm name. For example
+        <em>http://localhost:8080/realms/mycompany</em>.</li>
+      <li>In the XavaPro <em>Secret</em> field, enter the client secret you copied in the
+        previous step.</li>
+    </ul>
+    <p>In this way:</p>
+    <img src="files/keycloak-sso-xavapro-conf_en.png">
+    <p>Check the <em>Enabled</em> checkbox, and your application will now work with Keycloak.
+      If you do this with other XavaPro applications, you will be able to authenticate
+      yourself the first time and access the other applications without login. Additionally,
+      you can enable two-step authentication for your users from Keycloak.</p>
+  </body>
+</html>
