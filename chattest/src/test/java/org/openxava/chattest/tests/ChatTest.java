@@ -189,6 +189,12 @@ public class ChatTest extends WebDriverTestBase {
     
     protected void clickNewConversation() throws Exception {
         openChatPanel();
+        WebElement button = getDriver().findElement(By.id("chatNewConversationBtn"));
+        if (!button.isDisplayed()) {
+            // The button is inside .ox-chat-header, hidden in the welcome state.
+            // No visible button means no messages yet: it already is a new conversation
+            return;
+        }
         clickWhenInteractable(By.id("chatNewConversationBtn"));
         Thread.sleep(300);
     }
