@@ -1094,7 +1094,7 @@ public class ChatTest extends WebDriverTestBase {
         }
         
         // The base condition of the @Tab of Invoice (year >= 2021) must be respected,
-        // so all invoices are 10, not the 12 in the database (2020 has 2)
+        // so all invoices are 11, not the 13 in the database (2020 has 2)
         sendChatMessage("Now an Excel with all the invoices");
         waitForChatResponse();
         
@@ -1102,7 +1102,7 @@ public class ChatTest extends WebDriverTestBase {
         assertNotNull("The last chat message should contain a report card", href);
         rows = downloadXlsRows(href);
         dataRows = rows.subList(1, rows.size());
-        assertEquals("The report should have the 10 invoices of 2021-2025 (base condition), but was: " + rows, 10, dataRows.size());
+        assertEquals("The report should have the 11 invoices of 2021-2025 (base condition), but was: " + rows, 11, dataRows.size());
         for (String row : dataRows) {
             assertFalse("No row should be of year 2020, but was: " + row, row.contains("2020"));
         }
