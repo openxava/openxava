@@ -67,8 +67,10 @@ Pasos:
 - Se crea igual que `BaseEntityTools.getTab()` (`ModuleManager`, `setModelName`, `setTabName`,
   `setModuleManager`), con `checkEntityAvailable` como única comprobación de permisos, igual que
   en las consultas.
-- **No** se llama a `setPropertiesNames("*")`, para que salgan las columnas de lista por defecto
-  y, si `setTabName()` → `loadUserPreferences()` lo carga, la personalización del usuario.
+- **No** se llama a `setPropertiesNames("*")`, para que salgan las columnas de lista por defecto.
+  La personalización del usuario no se carga en este camino (verificado en fase 0: el nodo de
+  preferencias depende del request de módulo, que el chat no tiene), así que el informe usa las
+  columnas por defecto de la lista.
 - Es un Tab **propio para cada informe**, nunca el Tab cacheado de las tools (por la
   contaminación de condición que ya sufrimos con `findEntities`).
 - Se crea con `new Tab(true)` (sin guardar preferencias), por coherencia con el clon.
@@ -181,22 +183,43 @@ lanzar la suite completa.
   el chat se las saltaría. Es la misma limitación que `updateEntity`/`createEntity` (solo
   comprueban el acceso al módulo). Se revisa junto con el arreglo previsto para la 8.1.1.
 
-### Puntos a verificar antes de implementar (fase 0)
+### Resultados de la verificación (fase 0, hecha)
 
-1. **`Tab.clone()` es superficial** para `tableModel`, `metaTab`, etc. Hay que comprobar que
-   generar el informe con el clon (`getAllDataTableModel()`, `setRequest()`) no interfiere con
-   la lista que el usuario tiene en pantalla, ni al revés. Si interfiere, forzar en el clon un
-   table model propio.
-2. **`setBaseCondition()` en un Tab nuevo mantiene la `baseCondition` del `@Tab`**. `Tab.baseCondition`
-   es un campo distinto de `MetaTab.getBaseCondition()`, así que probablemente sí. Se confirma con
-   Invoice, que ya tiene condición base (ver
-   `testTabBaseConditionAppliedToChat_...`).
-3. **Un Tab nuevo sin `setPropertiesNames("*")` carga las columnas personalizadas del usuario**
-   (vía `loadUserPreferences()` en `setTabName()`). Si no las carga, aceptar las columnas por
-   defecto en la 8.1 y anotarlo.
-4. **El servlet funciona con un Tab que no viene de una acción** (`setRequest`, título,
-   `isSaveConfigurationAllowed`, totales). `GenerateMyReportAction` lo hace ya, así que en
-   principio sí.
+1. **`Tab.clone()` no interfiere con la lista en pantalla. CONFIRMADO.** El clon comparte la
+   referencia a `tableModel` y a `metaTab`, pero:
+   - Los datos del informe se leen siempre con `getAllDataTableModel()`, que crea un `EntityTab`
+     nuevo en cada llamada y busca con la condición del clon. No toca el `tableModel` compartido.
+     Los datos son los del momento del clic, filtrados con el estado copiado en el clon.
+   - La única lectura del `tableModel` compartido es `getColumnCount()` en la rama `.xls`
+     (metadatos de columnas, no datos). Lectura inofensiva.
+   - Los arrays de condiciones y la `Configuration` se copian en profundidad en `clone()`.
+   - `metaTab` se comparte en solo lectura, pero el clon arranca con `metaTabCloned = false`, así
+     que cualquier mutación pasaría por `cloneMetaTab()` (copy-on-write) y no tocaría el original.
+   - `condition` y demás strings son inmutables. `setRequest()` escribe un campo propio del clon.
+   - Conclusión: no hace falta forzar un table model propio.
+2. **`setBaseCondition()` mantiene la `baseCondition` del `@Tab`. CONFIRMADO.** La condición base
+   del `@Tab` no es una condición añadida: `MetaTab.createSelect()` la incrusta dentro del propio
+   SELECT (cláusula WHERE o FROM/SELECT personalizado). `Tab.baseCondition` es un campo aparte que
+   se añade encima (lo usa la búsqueda por contenido). Por tanto el informe del chat siempre
+   respeta la condición del `@Tab`. Además ya lo prueba el test existente
+   `testTabBaseConditionAppliedToChat_...`.
+3. **Un Tab nuevo NO carga las columnas personalizadas del usuario. CONFIRMADO QUE NO.**
+   `loadUserPreferences()` sí se ejecuta en `setTabName()`, pero el nodo de preferencias se
+   calcula en `getPreferencesNodeName()` a partir de los parámetros `application` y `module` del
+   request HTTP. En el chat no hay request de módulo al crear el Tab, así que el nodo queda
+   `tab..Modelo` en vez de `tab.aplicacion.Modulo.Modelo`, no encuentra nada y se usan las
+   columnas por defecto. **Decisión: columnas por defecto de la lista en la 8.1** (camino 1b).
+   La personalización sí se hereda en el camino 1a (clon del tab del módulo actual). Posible
+   mejora futura, no en esta tarea: si el usuario ha abierto ese módulo en la sesión, su
+   `xava_tab` existe en el `ModuleContext` y podría clonarse; habría que decidir qué hacer con
+   su filtro.
+4. **El servlet funciona con un Tab que no viene de una acción. CONFIRMADO.** Precedente en
+   producción: `GenerateMyReportAction` crea un `new Tab()` programáticamente (`clearProperties`,
+   `addProperty`, `setConditionComparators/Values`) y el servlet genera el informe sin problema.
+   Además, el propio servlet hace `tab.setRequest(request)` antes de usarlo, `getTitle()` tiene
+   fallback i18n (`report_title`) si no hay título explícito, `isSaveConfigurationAllowed()`
+   devuelve true con `configuration` nula y los totales simplemente no salen si el tab no los
+   tiene. No requiere ningún cambio.
 
 ## Pruebas (chattest, `ChatTest`)
 
@@ -227,8 +250,9 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
 
 ## Fases
 
-- [ ] **Fase 0. Verificaciones.** Resolver los 4 puntos de "Puntos a verificar" y ajustar el diseño
-      si alguno falla.
+- [x] **Fase 0. Verificaciones.** Resolver los 4 puntos de "Puntos a verificar" y ajustar el diseño
+      si alguno falla. Resultado: sin cambios de diseño salvo confirmar que el camino 1b usa las
+      columnas por defecto (la personalización no se puede cargar sin request de módulo).
 - [ ] **Fase 1. Tests primero.** Escribir `testGenerateReport` y el helper `downloadReport` en
       `ChatTest`. Fallarán hasta terminar la fase 4.
 - [ ] **Fase 2. Registro y servlet.** Crear `ChatReports` (`@since 8.1`) y añadir el parámetro
@@ -259,5 +283,8 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
 - **Informe de un solo registro** desde el modo detalle ("PDF de esta factura").
 - **Columnas a medida** en el informe ("un Excel con esas features").
 - **Respetar las filas seleccionadas** cuando el usuario diga "las seleccionadas".
+- **Columnas personalizadas del usuario en el camino 1b** (informes de entidades que no son el
+  módulo actual): hoy salen las columnas por defecto. Posible mejora: clonar el `xava_tab` del
+  `ModuleContext` si el usuario ha abierto ese módulo en la sesión.
 - **Permisos de acciones de XavaPro** (`Print.generatePdf`/`generateExcel`): junto con el arreglo
   de `updateEntity`/`createEntity` en la 8.1.1.
