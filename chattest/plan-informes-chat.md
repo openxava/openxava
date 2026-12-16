@@ -258,7 +258,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
 - [x] **Fase 2. Registro y servlet.** Crear `ChatReports` (`@since 8.1`) y añadir el parámetro
       `chatReport` en `GenerateReportServlet`. Comprobar que los botones PDF/Excel de la lista
       siguen funcionando igual.
-- [ ] **Fase 3. Tool `generateReport`.** Implementar en `EntityTools` los caminos 1a/1b, la
+- [x] **Fase 3. Tool `generateReport`.** Implementar en `EntityTools` los caminos 1a/1b, la
       validación de formato y orden, la comprobación de `getTotalSize()` y `pendingReports`.
 - [ ] **Fase 4. Tarjeta.** Consumir `pendingReports` en `ChatServiceImpl.chat()`, generar el
       HTML de la tarjeta y añadir los estilos `ox-chat-report` en `chat.css`. Comprobar que la

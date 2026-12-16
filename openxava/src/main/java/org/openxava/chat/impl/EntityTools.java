@@ -7,6 +7,7 @@ import org.apache.commons.logging.*;
 
 import jakarta.servlet.http.HttpSession;
 
+import org.openxava.chat.ChatReports;
 import org.openxava.controller.*;
 import org.openxava.jpa.XPersistence;
 import org.openxava.util.Is;
@@ -41,6 +42,7 @@ public class EntityTools extends BaseEntityTools {
 	private final static int MAX_RECORDS = 600;
 	
 	private Map<String, String> pendingFilterValues = null;
+	private List<PendingReport> pendingReports = null;
 	
 	/**
 	 * Constructor that receives the ModuleContext, HttpSession and application name.
@@ -463,25 +465,8 @@ public class EntityTools extends BaseEntityTools {
 				result = "Sorting removed for " + currentModuleName + ". Back to the default order.";
 			}
 			else {
-				if (!Is.emptyString(tab.getGroupBy())) {
-					return "ERROR: Cannot sort. The list is grouped, sorting is not available for grouped lists.";
-				}
-				MetaProperty metaProperty = null;
-				for (MetaProperty mp : tab.getMetaProperties()) {
-					if (mp.getQualifiedName().equals(property)) {
-						metaProperty = mp;
-						break;
-					}
-				}
-				if (metaProperty == null) {
-					log.debug("[DEBUG] Property '" + property + "' is not visible in the list columns");
-					return "ERROR: Cannot sort. The property '" + property + "' is not a visible column in the list. Only visible columns can be used for sorting.";
-				}
-				if (!tab.isOrderCapable(metaProperty)) {
-					log.debug("[DEBUG] Property '" + property + "' is not sortable");
-					return "ERROR: Cannot sort. The property '" + property + "' cannot be used for sorting.";
-				}
-				tab.orderBy(property, descending);
+				String orderError = validateAndApplyOrder(tab, property, descending);
+				if (orderError != null) return orderError;
 				result = "List of " + currentModuleName + " sorted by " + property + (descending ? " descending" : " ascending") + ".";
 			}
 			refreshUINeeded = true;
@@ -495,6 +480,162 @@ public class EntityTools extends BaseEntityTools {
 			log.debug("[TOOL] orderList() took " + (System.currentTimeMillis() - startTime) + " ms");
 			return errorMessage;
 		}
+	}
+	
+	/**
+	 * Generates a PDF or Excel report and registers it so the user gets a download link.
+	 * 
+	 * @param entity The entity name the user is asking about
+	 * @param format pdf or excel, pdf if empty
+	 * @param condition SQL-style condition, or empty for the list as the user sees it
+	 * @param orderBy Property to sort by, or empty for the current/default order
+	 * @param descending true for descending order
+	 * @return A confirmation message or error description
+	 */
+	@Tool("Generate a PDF or Excel report. Use this when the user asks for a report, PDF, Excel, spreadsheet, export or download of entity data. If the data is the visible list of the current module, use an empty condition so the report matches exactly what the user sees (filter, order, columns). If the data comes from the conversation, use the same condition you would use in findEntitiesByCondition. Generate directly, WITHOUT asking for confirmation. The download link is shown to the user automatically below your answer: NEVER write any link or URL yourself. Use pdf format if the user does not specify one.")
+	public String generateReport(
+			@P("The entity, e.g. Invoice, Customer, Product") String entity,
+			@P("pdf or excel. Use pdf if the user does not specify a format") String format,
+			@P("SQL-style condition with ${property} as in findEntitiesByCondition. Empty string for the list as the user sees it in the current module, or all records otherwise") String condition,
+			@P("Property to sort by, or empty string for the current/default order") String orderBy,
+			@P("true for descending order") boolean descending) {
+		long startTime = System.currentTimeMillis();
+		log.debug("[TOOL] generateReport(entity=" + entity + ", format=" + format + ", condition=" + condition + ", orderBy=" + orderBy + ", descending=" + descending + ") called");
+		try {
+			// Validate format
+			boolean excel = false;
+			if (!Is.emptyString(format)) {
+				String f = format.trim().toLowerCase();
+				if (f.equals("excel") || f.equals("xls")) excel = true;
+				else if (!f.equals("pdf")) {
+					return "ERROR: Invalid format '" + format + "'. Valid formats are pdf and excel.";
+				}
+			}
+			
+			boolean emptyCondition = Is.emptyString(condition);
+			Tab tab = null;
+			
+			// Path 1a: clone the tab of the current module, so the report is the list
+			// exactly as the user sees it (filter, order, columns)
+			if (emptyCondition) {
+				CurrentModuleTab currentModuleTab = validateCurrentModuleListAccess(entity, "generate a report");
+				if (currentModuleTab.error == null) {
+					tab = currentModuleTab.tab.clone();
+					tab.deselectAll();
+				}
+			}
+			
+			// Path 1b: a new tab with the default list columns
+			if (tab == null) {
+				tab = createReportTab(entity);
+				if (!emptyCondition) {
+					tab.setBaseCondition(normalizeCondition(condition, tab));
+				}
+			}
+			
+			// Apply the requested order
+			if (!Is.emptyString(orderBy)) {
+				String orderError = validateAndApplyOrder(tab, orderBy, descending);
+				if (orderError != null) return orderError;
+			}
+			
+			// Check the data before registering
+			int totalSize = tab.getTableModel().getTotalSize();
+			if (totalSize < 0) {
+				XPersistence.rollback();
+				return "ERROR: Invalid condition: " + condition + ". The query failed, so it is unknown whether there are matching records. Check that the property names exist and that the values match the property types.";
+			}
+			if (totalSize == 0) {
+				return "No records match the condition, so no report was generated. Tell the user there is no data for the report.";
+			}
+			
+			String id = ChatReports.register(session, tab);
+			String title = tab.getTitle();
+			if (pendingReports == null) pendingReports = new ArrayList<>();
+			pendingReports.add(new PendingReport(id, excel, title));
+			
+			String result = "Report generated: " + title + (excel ? ".xls" : ".pdf") + " (" + totalSize + " records). The download link is shown to the user automatically below your answer. Do not write any link or URL.";
+			log.debug("[TOOL] generateReport() returning: " + result);
+			log.debug("[TOOL] generateReport() took " + (System.currentTimeMillis() - startTime) + " ms");
+			return result;
+		} catch (Exception ex) {
+			log.error(ex.getMessage(), ex);
+			String errorMessage = "ERROR generating report: " + ex.getMessage();
+			log.debug("[TOOL] generateReport() returning: " + errorMessage);
+			log.debug("[TOOL] generateReport() took " + (System.currentTimeMillis() - startTime) + " ms");
+			return errorMessage;
+		}
+	}
+	
+	/**
+	 * Creates a new tab for a report, with the default list columns.
+	 * It is never the cached tab of the tools, to avoid condition contamination.
+	 */
+	private Tab createReportTab(String entity) {
+		checkEntityAvailable(entity);
+		Tab tab = new Tab(true);
+		ModuleManager manager = (ModuleManager) context.get(application, entity, "manager", "org.openxava.controller.ModuleManager");
+		manager.setSession(session);
+		manager.setApplicationName(application);
+		manager.setModuleName(entity);
+		tab.setModelName(manager.getModelName());
+		if (tab.getTabName() == null) {
+			tab.setTabName(manager.getTabName());
+		}
+		tab.setModuleManager(manager);
+		return tab;
+	}
+	
+	/**
+	 * A report generated during the current turn, pending to be shown as a card in the chat.
+	 */
+	public static class PendingReport {
+		public final String id;
+		public final boolean excel;
+		public final String title;
+		
+		public PendingReport(String id, boolean excel, String title) {
+			this.id = id;
+			this.excel = excel;
+			this.title = title;
+		}
+	}
+	
+	/**
+	 * Returns the pending reports and clears them.
+	 */
+	public List<PendingReport> consumePendingReports() {
+		List<PendingReport> result = pendingReports;
+		pendingReports = null;
+		return result;
+	}
+	
+	/**
+	 * Validates that the property can be used to sort the tab and applies the order.
+	 * 
+	 * @return An error message, or null if the order was applied
+	 */
+	private String validateAndApplyOrder(Tab tab, String property, boolean descending) {
+		if (!Is.emptyString(tab.getGroupBy())) {
+			return "ERROR: Cannot sort. The list is grouped, sorting is not available for grouped lists.";
+		}
+		MetaProperty metaProperty = null;
+		for (MetaProperty mp : tab.getMetaProperties()) {
+			if (mp.getQualifiedName().equals(property)) {
+				metaProperty = mp;
+				break;
+			}
+		}
+		if (metaProperty == null) {
+			log.debug("[DEBUG] Property '" + property + "' is not visible in the list columns");
+			return "ERROR: Cannot sort. The property '" + property + "' is not a visible column in the list. Only visible columns can be used for sorting.";
+		}
+		if (!tab.isOrderCapable(metaProperty)) {
+			log.debug("[DEBUG] Property '" + property + "' is not sortable");
+			return "ERROR: Cannot sort. The property '" + property + "' cannot be used for sorting.";
+		}
+		tab.orderBy(property, descending);
+		return null;
 	}
 	
 	/**
