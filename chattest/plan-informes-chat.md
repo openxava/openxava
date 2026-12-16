@@ -206,7 +206,8 @@ Nuevo `testGenerateReport()` con métodos `assert...` privados, siguiendo el est
 - **`assertReportFromFilteredList`**: en Customer, filtrar por chat y pedir "Generate an Excel".
   Aparece la tarjeta `.xls` con `chatReport` en el `href`. Se descarga el fichero y se comprueba
   con POI que tiene las mismas filas, en el mismo orden, que la lista.
-- **`assertReportPdf`**: "Generate a PDF". La tarjeta es `.pdf` y la descarga tiene content type
+- **`assertReportPdf`**: con la frase real del log "genera en pdf", la tarjeta `.pdf` aparece en
+  esa misma respuesta, lo que demuestra que no pidió confirmación. La descarga tiene content type
   `application/pdf` y empieza por `%PDF`.
 - **`assertReportFromAnotherModule`**: en Customer, pedir un Excel de facturas de un año. El
   `.xls` solo contiene facturas de ese año y respeta la condición base de Invoice. La lista de
@@ -217,7 +218,6 @@ Nuevo `testGenerateReport()` con métodos `assert...` privados, siguiendo el est
   avisa de que no hay registros.
 - **`assertCanGenerateReportsQuestion`**: "Can you generate reports?" responde mencionando PDF y
   Excel, sin tarjeta.
-- **`assertNoConfirmationNeeded`**: "genera en pdf" produce la tarjeta en un solo turno.
 
 Helper `downloadReport(String href)`: `executeAsyncScript` con `fetch(href, {credentials:
 'same-origin'})` que devuelve el content type y el contenido en base64, para usar la sesión del
