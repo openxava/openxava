@@ -260,7 +260,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
       siguen funcionando igual.
 - [x] **Fase 3. Tool `generateReport`.** Implementar en `EntityTools` los caminos 1a/1b, la
       validación de formato y orden, la comprobación de `getTotalSize()` y `pendingReports`.
-- [ ] **Fase 4. Tarjeta.** Consumir `pendingReports` en `ChatServiceImpl.chat()`, generar el
+- [x] **Fase 4. Tarjeta.** Consumir `pendingReports` en `ChatServiceImpl.chat()`, generar el
       HTML de la tarjeta y añadir los estilos `ox-chat-report` en `chat.css`. Comprobar que la
       tarjeta sobrevive a la restauración desde `sessionStorage`.
 - [ ] **Fase 5. Prompt.** Nueva regla en el system prompt y descripción final de la tool,

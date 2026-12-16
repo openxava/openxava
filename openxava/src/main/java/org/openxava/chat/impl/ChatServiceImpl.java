@@ -2,10 +2,12 @@ package org.openxava.chat.impl;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpSession;
 
+import org.apache.commons.lang3.StringEscapeUtils;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -144,6 +146,27 @@ public class ChatServiceImpl implements IChatService {
 			// Convert markdown to HTML
 			Node document = markdownParser.parse(response);
 			String htmlResponse = htmlRenderer.render(document);
+			
+			// Append a download card for each report generated during this turn.
+			// The LLM never writes the URL, the server adds it here
+			if (entityTools != null) {
+				List<EntityTools.PendingReport> pendingReports = entityTools.consumePendingReports();
+				if (pendingReports != null) {
+					StringBuilder sb = new StringBuilder(htmlResponse);
+					String contextPath = httpSession.getServletContext().getContextPath();
+					for (EntityTools.PendingReport report : pendingReports) {
+						String extension = report.excel?"xls":"pdf";
+						String icon = report.excel?"mdi-file-table":"mdi-file-pdf";
+						sb.append("<a class=\"ox-chat-report\" href=\"")
+							.append(contextPath).append("/xava/list.").append(extension)
+							.append("?chatReport=").append(report.id)
+							.append("\" target=\"_blank\"><i class=\"mdi ").append(icon)
+							.append("\"></i> ").append(StringEscapeUtils.escapeHtml4(report.title))
+							.append(".").append(extension).append("</a>");
+					}
+					htmlResponse = sb.toString();
+				}
+			}
 			
 			return htmlResponse;
 			
