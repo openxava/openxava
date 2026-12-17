@@ -38,6 +38,7 @@
 	<div style="margin-left: 3em;"><a href="#querying-data">Querying data</a></div>
 	<div style="margin-left: 3em;"><a href="#filtering-lists">Filtering lists</a></div>
 	<div style="margin-left: 3em;"><a href="#sorting-lists">Sorting lists (new in v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#generating-reports">Generating reports (new in v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#modifying-data">Modifying data</a></div>
 	<div style="margin-left: 3em;"><a href="#creating-data">Creating data (new in v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#multilingual-support">Multilingual support</a></div>
@@ -60,7 +61,7 @@
 <p>OpenXava 7.7 introduces an AI-powered chat assistant that allows users to interact with 
 your application data using natural language. The chat panel is integrated directly into the 
 OpenXava user interface and provides a conversational way to query, filter, create and even 
-modify data.</p>
+modify data, as well as to generate PDF and Excel reports.</p>
 
 <p>The AI chat uses LangChain4j to connect to OpenAI-compatible language models, enabling 
 sophisticated natural language understanding.</p>
@@ -127,6 +128,30 @@ property. Removing the sort returns the list to its default order.</p>
 <p>Only visible columns of the list can be used for sorting. In detail mode the list 
 cannot be sorted; in that case the chat answers in the conversation instead of changing 
 the list.</p>
+
+<h3 id="generating-reports">Generating reports <em>(new in v8.1)</em></h3>
+
+<p>Since OpenXava 8.1 users can generate PDF and Excel reports using natural language:</p>
+<ul>
+	<li><i>"Generate an Excel"</i></li>
+	<li><i>"Create a PDF of the customers"</i></li>
+	<li><i>"Generate an Excel with the invoices of year 2024"</i></li>
+	<li><i>"Now an Excel with all the invoices"</i></li>
+	<li><i>"Generate a PDF with the customers from France"</i></li>
+</ul>
+
+<p>The report is generated directly, without asking for confirmation, and a download card 
+appears in the chat response: clicking it downloads the file. If the user is in list mode 
+of the corresponding module, the report contains exactly the data of the list on screen, 
+including the active filter and sorting. Reports can also be generated for any other 
+entity, even if it is not the module on screen; in that case the condition is deduced 
+from the request and the base condition of the <code>@Tab</code> of the entity is respected. 
+The cards of a conversation keep working: downloading an old card always returns the data 
+with the filter of the report it belongs to.</p>
+
+<p>If no records match the condition no file is generated, and the chat informs the user 
+instead. Excel reports use the .xls format. Reports of a single record are not supported: 
+if the user asks for one, the chat explains the limitation instead of generating anything.</p>
 
 <h3 id="modifying-data">Modifying data</h3>
 

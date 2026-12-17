@@ -269,7 +269,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
       "Puedes generar un Excel con esas features?", "Sí, un .xlsx").
 - [x] **Fase 6. Suite completa.** Que el usuario lance `ChatTest` completo hasta conseguir varias
       pasadas verdes seguidas, sin regresiones en filtros, orden, modificación y creación.
-- [ ] **Fase 7. Documentación y changelog.**
+- [x] **Fase 7. Documentación y changelog.**
   - Sección "Generating reports *(new in v8.1)*" en `openxava-doc/web/docs/ai-chat_en.html` y
     "Generar informes *(nuevo en v8.1)*" en `ai-chat_es.html`, después de "Sorting lists".
     `(new in v8.1)` va en `<em>` en el título y sin formato en la tabla de contenidos, como las
