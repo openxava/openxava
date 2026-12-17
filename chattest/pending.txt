@@ -1,8 +1,4 @@
 Pending reports from chat (for Humans) TMR
 ------------------------------------------
 
-- Probar generar algunos informes que se me ocurran directamente desde el navegador.
-- assertReportPdf() no comprueba el contenido, solo el tipo.
-    - Al probarlo saca los 2 de la lista actual, que tiene un filtro.
-        ¿Este comportamiento se comprueba en otros lugares?
 - Pasar openxavatest completo, porque hemos tocado código del núcleo.
