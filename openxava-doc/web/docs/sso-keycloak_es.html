@@ -47,9 +47,12 @@
       es necesario registrarlo manualmente en XavaPro. Cuando un usuario de Keycloak se
       autentica contra la aplicación por primera vez, si no existe en XavaPro, se registra
       automáticamente. Si la aplicación tiene un rol "keycloak" definido, este rol se asigna
-      automáticamente al nuevo usuario. Si ya existe un usuario XavaPro con el mismo nombre,
-      la identidad de Keycloak se vincula a ese usuario en el primer acceso, por lo que no se
-      crea un usuario duplicado.</p>
+      automáticamente al nuevo usuario.</p>
+    <p>Si ya existe un usuario XavaPro con el mismo nombre, se deniega el acceso a no ser que el
+      administrador haya marcado <em>Autentificar con Keycloak</em> en ese usuario:</p>
+    <img src="files/user-authenticate-with-keycloak_es.png">
+    <p>En ese caso, la identidad de Keycloak se vincula al usuario en el primer acceso y, a
+      partir de entonces, solo esa identidad de Keycloak puede entrar como ese usuario.</p>
     <p>Ten en cuenta que puedes tener Azure AD y Keycloak habilitados a la vez; en ese caso
       Azure AD conduce el flujo de Single Sign-On, aunque el usuario todavía puede usar los
       botones correspondientes para entrar con cualquiera de los dos proveedores.</p>
