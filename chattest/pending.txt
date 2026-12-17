@@ -1,4 +1,4 @@
 Pending reports from chat (for Humans) TMR
 ------------------------------------------
 
-- Pasar openxavatest completo, porque hemos tocado código del núcleo.
+-

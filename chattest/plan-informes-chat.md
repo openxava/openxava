@@ -267,7 +267,7 @@ Los tests con LLM son estadísticos: se validan con varias pasadas, no con una s
       validadas con PromptLab de forma estadística (incluidas frases reales del log: "genere en
       pdf", "genera y entrega el PDF", "confirmo Clientes.pdf", "¿Puedes generar informes?",
       "Puedes generar un Excel con esas features?", "Sí, un .xlsx").
-- [ ] **Fase 6. Suite completa.** Que el usuario lance `ChatTest` completo hasta conseguir varias
+- [x] **Fase 6. Suite completa.** Que el usuario lance `ChatTest` completo hasta conseguir varias
       pasadas verdes seguidas, sin regresiones en filtros, orden, modificación y creación.
 - [ ] **Fase 7. Documentación y changelog.**
   - Sección "Generating reports *(new in v8.1)*" en `openxava-doc/web/docs/ai-chat_en.html` y
