@@ -12,6 +12,7 @@ import javax.swing.event.*;
 import javax.swing.table.*;
 
 import org.apache.commons.logging.*;
+import org.openxava.chat.*;
 import org.openxava.jpa.*;
 import org.openxava.model.meta.*;
 import org.openxava.reports.DynamicListReportBuilder;
@@ -180,7 +181,20 @@ public class GenerateReportServlet extends HttpServlet {
 
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		try {				
-			Tab tab = (Tab) request.getSession().getAttribute("xava_reportTab");
+			String chatReportId = request.getParameter("chatReport");
+			Tab tab;
+			Integer columnCountLimit = null;
+			if (chatReportId == null) {
+				tab = (Tab) request.getSession().getAttribute("xava_reportTab");
+				columnCountLimit = (Integer) request.getSession().getAttribute("xava_columnCountLimitReportTab");
+			}
+			else {
+				ChatReports.Entry entry = ChatReports.get(request.getSession(), chatReportId);
+				tab = entry == null?null:entry.getTab();
+				if (tab != null && entry.getSchema() != null) {
+					XPersistence.setDefaultSchema(entry.getSchema());
+				}
+			}
 			if (tab == null) { // If you change this pass the ZAP test again
 				response.sendError(HttpServletResponse.SC_NOT_FOUND);
 				return;
@@ -188,9 +202,8 @@ public class GenerateReportServlet extends HttpServlet {
 			int [] selectedRowsNumber = tab.getSelected();
 			Map [] selectedKeys = tab.getSelectedKeys();
 			int [] selectedRows = getSelectedRows(selectedRowsNumber, selectedKeys, tab);			
-			Integer columnCountLimit = (Integer) request.getSession().getAttribute("xava_columnCountLimitReportTab");
 			
-			setDefaultSchema(request);
+			if (chatReportId == null) setDefaultSchema(request);
 			String uri = request.getRequestURI();				
 			if (uri.endsWith(".pdf")) {
 				JasperReport report;

@@ -38,6 +38,7 @@
 	<div style="margin-left: 3em;"><a href="#consultar-datos">Consultar datos</a></div>
 	<div style="margin-left: 3em;"><a href="#filtrar-listas">Filtrar listas</a></div>
 	<div style="margin-left: 3em;"><a href="#ordenar-listas">Ordenar listas (nuevo en v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#generar-informes">Generar informes (nuevo en v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#modificar-datos">Modificar datos</a></div>
 	<div style="margin-left: 3em;"><a href="#crear-datos">Crear datos (nuevo en v8.1)</a></div>
 	<div style="margin-left: 3em;"><a href="#soporte-multilingue">Soporte multilingüe</a></div>
@@ -60,7 +61,8 @@
 <p>OpenXava 7.7 introduce un asistente de chat potenciado por IA que permite a los usuarios 
 interactuar con los datos de tu aplicación usando lenguaje natural. El panel de chat está 
 integrado directamente en la interfaz de usuario de OpenXava y proporciona una forma 
-conversacional de consultar, filtrar, crear e incluso modificar datos.</p>
+conversacional de consultar, filtrar, ordenar, crear e incluso modificar datos, así como 
+generar informes PDF y Excel.</p>
 
 <p>El chat IA usa LangChain4j para conectarse a modelos de lenguaje compatibles con OpenAI, 
 permitiendo una comprensión sofisticada del lenguaje natural.</p>
@@ -127,6 +129,31 @@ fecha. Quitar la ordenación devuelve la lista a su orden por defecto.</p>
 <p>Solo se pueden usar para ordenar las columnas visibles de la lista. En modo detalle no 
 se puede ordenar la lista; en ese caso el chat responde en la conversación en vez de 
 cambiar la lista.</p>
+
+<h3 id="generar-informes">Generar informes <em>(nuevo en v8.1)</em></h3>
+
+<p>Desde OpenXava 8.1 los usuarios pueden generar informes PDF y Excel usando lenguaje natural:</p>
+<ul>
+	<li><i>"Genera un Excel"</i></li>
+	<li><i>"Crea un PDF de los clientes"</i></li>
+	<li><i>"Genera un Excel con las facturas del año 2024"</i></li>
+	<li><i>"Ahora un Excel con todas las facturas"</i></li>
+	<li><i>"Genera un PDF con los clientes de Francia"</i></li>
+</ul>
+
+<p>El informe se genera directamente, sin pedir confirmación, y una tarjeta de descarga 
+aparece en la respuesta del chat: pulsándola se descarga el archivo. Si el usuario está en 
+modo lista del módulo correspondiente, el informe contiene exactamente los datos de la 
+lista en pantalla, incluyendo el filtro y la ordenación activos. También se pueden generar 
+informes de cualquier otra entidad, aunque no sea el módulo en pantalla; en ese caso la 
+condición se deduce de la petición y se respeta la condición base del <code>@Tab</code> de 
+la entidad. Las tarjetas de una conversación siguen funcionando: descargar una tarjeta 
+antigua siempre devuelve los datos con el filtro del informe al que pertenece.</p>
+
+<p>Si ningún registro coincide con la condición no se genera ningún archivo, y el chat se lo 
+comunica al usuario. Los informes Excel usan el formato .xls. Los informes de un solo 
+registro no están soportados: si el usuario pide uno, el chat explica la limitación en vez 
+de generar nada.</p>
 
 <h3 id="modificar-datos">Modificar datos</h3>
 

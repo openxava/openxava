@@ -4,8 +4,17 @@ import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.io.ByteArrayInputStream;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
 
 /**
  * Tests for the chat functionality.
@@ -180,6 +189,12 @@ public class ChatTest extends WebDriverTestBase {
     
     protected void clickNewConversation() throws Exception {
         openChatPanel();
+        WebElement button = getDriver().findElement(By.id("chatNewConversationBtn"));
+        if (!button.isDisplayed()) {
+            // The button is inside .ox-chat-header, hidden in the welcome state.
+            // No visible button means no messages yet: it already is a new conversation
+            return;
+        }
         clickWhenInteractable(By.id("chatNewConversationBtn"));
         Thread.sleep(300);
     }
@@ -995,6 +1010,224 @@ public class ChatTest extends WebDriverTestBase {
         String lowerResponse = response.toLowerCase();
         assertTrue("Response should explain the problem, but was: " + response,
             lowerResponse.contains("iva") || lowerResponse.contains("tax") || lowerResponse.contains("vat"));
+    }
+
+    public void testGenerateReport() throws Exception {
+        assertReportFromFilteredList();
+        assertReportPdf();
+        assertReportFromAnotherModule();
+        assertOldReportLinkStillWorks();
+        assertReportWithoutRecords();
+        assertCanGenerateReportsQuestion();
+    }
+    
+    private void assertReportFromFilteredList() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        assertListRowCount(9);
+        
+        sendChatMessage("Show me the customers from Spain");
+        waitForChatResponse();
+        Thread.sleep(500);
+        assertListRowCount(2);
+        assertValueInList(0, 1, "Javier Corcobado");
+        assertValueInList(1, 1, "Juanito Valderrama");
+        
+        sendChatMessage("Generate an Excel");
+        waitForChatResponse();
+        
+        String href = getLastMessageReportCardHref();
+        assertNotNull("The last chat message should contain a report card", href);
+        assertTrue("The report link should be an Excel, but was: " + href, href.contains(".xls"));
+        assertTrue("The report link should contain 'chatReport', but was: " + href, href.contains("chatReport"));
+        
+        List<String> rows = downloadXlsRows(href);
+        List<String> dataRows = rows.subList(1, rows.size()); // Skip the header
+        assertEquals("The report should have the 2 rows of the filtered list, but was: " + rows, 2, dataRows.size());
+        assertTrue("First row should be Javier Corcobado, but was: " + dataRows.get(0), dataRows.get(0).contains("Javier Corcobado"));
+        assertTrue("Second row should be Juanito Valderrama, but was: " + dataRows.get(1), dataRows.get(1).contains("Juanito Valderrama"));
+        
+        clearListCondition();
+        assertListRowCount(9);
+    }
+    
+    private void assertReportPdf() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // Real phrase from the demo log: the card must appear in this very
+        // same response, proving the model did not ask for confirmation first
+        sendChatMessage("genera en pdf");
+        waitForChatResponse();
+        
+        String href = getLastMessageReportCardHref();
+        assertNotNull("The last chat message should contain a report card (no confirmation asked)", href);
+        assertTrue("The report link should be a PDF, but was: " + href, href.contains(".pdf"));
+        
+        Map<String, Object> file = downloadReport(href);
+        assertNull("The download should not fail, but was: " + file.get("error"), file.get("error"));
+        String contentType = (String) file.get("contentType");
+        assertTrue("Content type should be application/pdf, but was: " + contentType, 
+            contentType != null && contentType.contains("application/pdf"));
+        byte[] content = Base64.getDecoder().decode((String) file.get("base64"));
+        assertTrue("The file should start with %PDF", content.length > 4 
+            && content[0] == '%' && content[1] == 'P' && content[2] == 'D' && content[3] == 'F');
+    }
+    
+    private void assertReportFromAnotherModule() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        assertListRowCount(9);
+        
+        sendChatMessage("Generate an Excel with the invoices of year 2024");
+        waitForChatResponse();
+        
+        String href = getLastMessageReportCardHref();
+        assertNotNull("The last chat message should contain a report card", href);
+        assertTrue("The report link should be an Excel, but was: " + href, href.contains(".xls"));
+        
+        List<String> rows = downloadXlsRows(href);
+        List<String> dataRows = rows.subList(1, rows.size());
+        assertEquals("The report should have the 2 invoices of 2024, but was: " + rows, 2, dataRows.size());
+        for (String row : dataRows) {
+            assertTrue("Each row should be of year 2024, but was: " + row, row.contains("2024"));
+        }
+        
+        // The base condition of the @Tab of Invoice (year >= 2021) must be respected,
+        // so all invoices are 11, not the 13 in the database (2020 has 2)
+        sendChatMessage("Now an Excel with all the invoices");
+        waitForChatResponse();
+        
+        href = getLastMessageReportCardHref();
+        assertNotNull("The last chat message should contain a report card", href);
+        rows = downloadXlsRows(href);
+        dataRows = rows.subList(1, rows.size());
+        assertEquals("The report should have the 11 invoices of 2021-2025 (base condition), but was: " + rows, 11, dataRows.size());
+        for (String row : dataRows) {
+            assertFalse("No row should be of year 2020, but was: " + row, row.contains("2020"));
+        }
+        
+        assertListRowCount(9); // The Customer list did not change
+    }
+    
+    private void assertOldReportLinkStillWorks() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        sendChatMessage("Generate an Excel of the customers");
+        waitForChatResponse();
+        assertNotNull("The last chat message should contain a report card", getLastMessageReportCardHref());
+        
+        sendChatMessage("Generate an Excel with the invoices of year 2024");
+        waitForChatResponse();
+        assertNotNull("The last chat message should contain a report card", getLastMessageReportCardHref());
+        
+        List<String> hrefs = getReportCardHrefs();
+        assertTrue("There should be at least 2 report cards, but were: " + hrefs.size(), hrefs.size() >= 2);
+        
+        // The first link still returns the data of the first report
+        List<String> rows = downloadXlsRows(hrefs.get(0));
+        String allRows = rows.toString();
+        assertTrue("The first report should contain the customers, but was: " + allRows, allRows.contains("Wim Mertens"));
+        assertTrue("The first report should contain the customers, but was: " + allRows, allRows.contains("Luigi Nono"));
+        
+        List<String> rows2 = downloadXlsRows(hrefs.get(1));
+        String allRows2 = rows2.toString();
+        assertFalse("The second report should not contain the customers, but was: " + allRows2, allRows2.contains("Wim Mertens"));
+    }
+    
+    private void assertReportWithoutRecords() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        int cardsBefore = getReportCardHrefs().size();
+        
+        // There are no customers in France in the test data
+        sendChatMessage("Generate a PDF with the customers from France");
+        String response = waitForChatResponse();
+        
+        assertNull("No report card should be produced without records", getLastMessageReportCardHref());
+        assertEquals("No new report card should appear", cardsBefore, getReportCardHrefs().size());
+        String lowerResponse = response.toLowerCase();
+        assertTrue("The chat should tell there are no records, but was: " + response,
+            lowerResponse.contains("no customer") || lowerResponse.contains("no record") 
+            || lowerResponse.contains("there are no") || lowerResponse.contains("no data")
+            || lowerResponse.contains("don't have any") || lowerResponse.contains("0 customer"));
+    }
+    
+    private void assertCanGenerateReportsQuestion() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        sendChatMessage("Can you generate reports?");
+        String response = waitForChatResponse();
+        
+        String lowerResponse = response.toLowerCase();
+        assertTrue("Response should mention PDF, but was: " + response, lowerResponse.contains("pdf"));
+        assertTrue("Response should mention Excel, but was: " + response, lowerResponse.contains("excel"));
+        assertNull("No report card should be produced for a plain question", getLastMessageReportCardHref());
+    }
+    
+    private String getLastMessageReportCardHref() {
+        List<WebElement> messages = getDriver().findElements(
+            By.cssSelector("#chatMessages .ox-chat-message.assistant"));
+        if (messages.isEmpty()) return null;
+        List<WebElement> links = messages.get(messages.size() - 1).findElements(
+            By.cssSelector("a[href*='chatReport=']"));
+        if (links.isEmpty()) return null;
+        return links.get(links.size() - 1).getAttribute("href");
+    }
+    
+    private List<String> getReportCardHrefs() {
+        List<WebElement> links = getDriver().findElements(
+            By.cssSelector("#chatMessages a[href*='chatReport=']"));
+        List<String> hrefs = new ArrayList<>();
+        for (WebElement link : links) {
+            hrefs.add(link.getAttribute("href"));
+        }
+        return hrefs;
+    }
+    
+    private List<String> downloadXlsRows(String href) throws Exception {
+        Map<String, Object> file = downloadReport(href);
+        assertNull("The download should not fail, but was: " + file.get("error"), file.get("error"));
+        byte[] content = Base64.getDecoder().decode((String) file.get("base64"));
+        List<String> rows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter();
+        try (HSSFWorkbook workbook = new HSSFWorkbook(new ByteArrayInputStream(content))) {
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                StringBuilder sb = new StringBuilder();
+                for (int c = 0; c < row.getLastCellNum(); c++) {
+                    if (c > 0) sb.append(" | ");
+                    sb.append(formatter.formatCellValue(row.getCell(c)));
+                }
+                if (sb.toString().trim().replace("|", "").trim().length() > 0) {
+                    rows.add(sb.toString());
+                }
+            }
+        }
+        assertTrue("The xls should have a header and at least one data row, but was: " + rows, rows.size() > 1);
+        return rows;
+    }
+    
+    private Map<String, Object> downloadReport(String href) throws Exception {
+        String script =
+            "var callback = arguments[arguments.length - 1];" +
+            "fetch(arguments[0], {credentials: 'same-origin'})" +
+            "  .then(function(r) { return r.arrayBuffer().then(function(buf) {" +
+            "    var bytes = new Uint8Array(buf);" +
+            "    var binary = '';" +
+            "    var chunk = 8192;" +
+            "    for (var i = 0; i < bytes.length; i += chunk) {" +
+            "      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));" +
+            "    }" +
+            "    callback({contentType: r.headers.get('content-type') || '', base64: btoa(binary)});" +
+            "  }); })" +
+            "  .catch(function(e) { callback({error: String(e)}); });";
+        Object result = ((JavascriptExecutor) getDriver()).executeAsyncScript(script, href);
+        assertTrue("downloadReport should return a map, but was: " + result, result instanceof Map);
+        return (Map<String, Object>) result;
     }
 
 }

@@ -2,10 +2,12 @@ package org.openxava.chat.impl;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpSession;
 
+import org.apache.commons.lang3.StringEscapeUtils;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -44,6 +46,7 @@ public class ChatServiceImpl implements IChatService {
 			4. Keep your responses concise and focused on answering the user's question.
 			5. CRITICAL: Each user message starts with a [Context: ...] line indicating the module and mode (list or detail) the user is viewing right now. FIRST determine which entity the user is talking about, using the whole conversation: references like "them", "it", "the first one" or "these" usually refer to entities mentioned in previous messages, which are often NOT the entity of the current module. ONLY THEN, when the user asks to show/display/filter data of the SAME entity of that module and the mode is list, ALWAYS use filterList, NOT findEntitiesByCondition. Otherwise (detail mode or a different entity) use findEntitiesByCondition and show the data in the chat, NEVER ask the user to change the mode or module. The user may have changed modules since the last message, so always use the context of the latest message.
 			6. To create new records use createEntity. To create several records call createEntity once per record. If required data is missing and the user has not left the decision to you (e.g. "your choice"), ASK the user instead of inventing data. NEVER change the module automatically.
+			7. To generate reports, PDF or Excel files, exports or downloads of entity data, use generateReport. NEVER say that you cannot generate files: you CAN, using generateReport. NEVER write download links or URLs in your response, the download card is added automatically below it. Generate directly WITHOUT asking for confirmation. Use an empty condition ONLY when the user wants exactly the data of the list currently on screen; if the user specifies or implies any filter or subset (even for the same entity shown on screen, e.g. "the customers from France" while the list shows customers from Spain), ALWAYS pass that condition explicitly in the condition argument, never report the visible list instead. If the user only asks WHETHER you can generate reports, answer explaining the capability (PDF and Excel) WITHOUT generating anything. Reports of a single record are NOT supported: if the user asks for a report of one specific record, explain that single-record reports are not supported instead of generating it.
 			""")
 		String chat(String userMessage);
 	}
@@ -145,11 +148,36 @@ public class ChatServiceImpl implements IChatService {
 			Node document = markdownParser.parse(response);
 			String htmlResponse = htmlRenderer.render(document);
 			
+			// Append a download card for each report generated during this turn.
+			// The LLM never writes the URL, the server adds it here
+			if (entityTools != null) {
+				List<EntityTools.PendingReport> pendingReports = entityTools.consumePendingReports();
+				if (pendingReports != null) {
+					StringBuilder sb = new StringBuilder(htmlResponse);
+					String contextPath = httpSession.getServletContext().getContextPath();
+					for (EntityTools.PendingReport report : pendingReports) {
+						String extension = report.excel?"xls":"pdf";
+						String icon = report.excel?"mdi-file-table":"mdi-file-pdf";
+						sb.append("<a class=\"ox-chat-report\" href=\"")
+							.append(contextPath).append("/xava/list.").append(extension)
+							.append("?chatReport=").append(report.id)
+							.append("\" target=\"_blank\"><i class=\"mdi ").append(icon)
+							.append("\"></i> ").append(StringEscapeUtils.escapeHtml4(report.title))
+							.append(".").append(extension).append("</a>");
+					}
+					htmlResponse = sb.toString();
+				}
+			}
+			
 			return htmlResponse;
 			
 		} catch (ChatException ex) {
 			throw ex;
 		} catch (Exception ex) {
+			// Discard reports generated before the failure, so they do not leak
+			// into the response of a later turn
+			EntityTools entityTools = entityToolsMap.get(sessionId);
+			if (entityTools != null) entityTools.consumePendingReports();
 			throw new ChatException(ex.getMessage());
 		}
 	}

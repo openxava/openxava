@@ -191,6 +191,34 @@
 	padding: 0;
 }
 
+/* Report download card */
+.ox-chat-report {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 14px;
+	margin: 4px 8px 4px 0;
+	background-color: var(--frame-background);
+	border: 1px solid var(--input-border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--elevation-1);
+	color: var(--action-color);
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	transition: var(--transition-fast);
+}
+
+.ox-chat-report:hover {
+	border-color: var(--input-hover-border);
+	box-shadow: var(--elevation-2);
+	color: var(--action-hover-color);
+}
+
+.ox-chat-report i {
+	font-size: 20px;
+}
+
 .ox-chat-message-content h1,
 .ox-chat-message-content h2,
 .ox-chat-message-content h3,

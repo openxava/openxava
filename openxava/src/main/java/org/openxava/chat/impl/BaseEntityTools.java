@@ -106,7 +106,7 @@ public abstract class BaseEntityTools {
 		return view;
 	}
 	
-	private void checkEntityAvailable(String entity) {
+	protected void checkEntityAvailable(String entity) {
 		Set<String> availableEntities = getAvailableEntityNames();
 		if (!availableEntities.isEmpty() && !availableEntities.contains(entity)) {
 			throw new SecurityException(XavaResources.getString("module_not_available_for_user", entity));
