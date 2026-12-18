@@ -73,7 +73,7 @@ motivo al arrancar y la aplicación sigue funcionando. Nunca se lanza una excepc
 
 **Nombres de parámetros**: las tool specs se construyen a mano con `JsonObjectSchema`, así que el
 nombre lo elegimos nosotros. Si la clase se compiló con `-parameters` (`Parameter.isNamePresent()`) se
-usa el nombre real; si no, `arg0`, `arg1`… (ver decisión abierta D1).
+usa el nombre real; si no, `arg0`, `arg1`… (ver D1).
 
 ### 4. Valor devuelto
 
@@ -148,8 +148,8 @@ En `ChatServiceImpl`:
   con la misma semántica que `generateReport`: **vacía = la lista que se ve en pantalla** (clonando el
   `xava_tab` del módulo, con su filtro, condición base y `@Tab(filter)`); si no está vacía, se crea un
   `Tab` con `setBaseCondition(normalizeCondition(...))`. Se reutiliza el código de los caminos 1a/1b de
-  `generateReport`, extraído a un método común. Las claves del `Tab` se convierten en entidades con
-  `MapFacade.findEntity`. Límite de registros: ver decisión abierta D3.
+  `generateReport`, extraído a un método común. Las claves del `Tab` se convierten en entidades
+  cargadas por bloques, sin límite de registros (ver D3).
 
 ### 8. Refresco de la UI
 
@@ -183,17 +183,21 @@ que el LLM usa la tool y no infiere:
   detalles; el total visible cambia tras el refresco).
 - Un método que lanza `ValidationException` en ciertos casos (error de negocio explicado al usuario).
 
-Tests nuevos en `ChatTest`, con valores esperados calculados a mano sobre `chattest/data`:
+Un único test nuevo en `ChatTest`, `testChatTool()`, que llama a métodos privados `assertXXX()`,
+siguiendo la convención de `testFilterList`, `testOrderList` o `testGenerateReport`. Cada `assertXXX()`
+empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calculados a mano sobre
+`chattest/data`:
 
-- `testChatToolInstanceFromCurrentRecord`: en el detalle de un cliente, "¿cuál es su balance?".
-- `testChatToolFollowingReference`: en el detalle de una factura, "¿cómo va el balance de este
-  cliente?" .
-- `testChatToolWithParameters`: "¿cuántas unidades del producto X se vendieron en 2024?".
-- `testChatToolStatic`: "¿quién fue el mejor cliente del año pasado?".
-- `testChatToolCurrentList`: filtrar clientes y preguntar "¿cuál es el balance total de estos
-  clientes?"; después con un filtro explícito distinto del visible.
-- `testChatToolModifiesData`: aplicar un descuento a la factura actual y verificar el total refrescado.
-- `testChatToolError`: el mensaje de validación llega al usuario.
+- `assertChatToolInstanceFromCurrentRecord()`: en el detalle de un cliente, "¿cuál es su balance?".
+- `assertChatToolFollowingReference()`: en el detalle de una factura, "¿cómo va el balance de este
+  cliente?".
+- `assertChatToolWithParameters()`: "¿cuántas unidades del producto X se vendieron en 2024?".
+- `assertChatToolStatic()`: "¿quién fue el mejor cliente del año pasado?".
+- `assertChatToolModifiesData()`: aplicar un descuento a la factura actual y verificar el total
+  refrescado. Deja los datos como estaban.
+- `assertChatToolError()`: el mensaje de validación llega al usuario.
+- `assertChatToolCurrentList()` (fase 6): filtrar clientes y preguntar "¿cuál es el balance total de
+  estos clientes?"; después con un filtro explícito distinto del visible.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
   o queda como prueba manual en una app con XavaPro.
 
@@ -228,36 +232,49 @@ Tests nuevos en `ChatTest`, con valores esperados calculados a mano sobre `chatt
       existentes (filtros, informes, pronombres).
 
 ### Fase 5: tests en chattest
+- [ ] Añadir `-parameters` al `maven-compiler-plugin` de `chattest/pom.xml` (D1).
 - [ ] Métodos `@ChatTool` en el modelo de chattest y datos de prueba necesarios.
-- [ ] Tests de §10, salvo el de lista actual.
+- [ ] `testChatTool()` con los `assertXXX()` de §10, salvo el de lista actual.
 - [ ] Suite completa de `ChatTest` en verde, varias pasadas.
 
 ### Fase 6: parámetros `Collection<Entidad>` (lista actual / condición)
 - [ ] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común.
 - [ ] Convertidor `Collection<Entidad>` con el parámetro `condition`.
-- [ ] `testChatToolCurrentList` y validación con PromptLab ("estos clientes" frente a filtro explícito).
+- [ ] `assertChatToolCurrentList()` en `testChatTool()` y validación con PromptLab ("estos clientes"
+      frente a filtro explícito).
 
 ### Fase 7: documentación y cierre
 - [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
       (nuevo en v8.1)" en `ai-chat_en.html` y `ai-chat_es.html`, siguiendo el formato de las secciones
       v8.1 existentes. Revisar si la referencia de anotaciones de la doc debe incluirla también.
+- [ ] En esa sección, explicar que hay que compilar con `-parameters` para que el LLM vea los nombres
+      reales de los parámetros, con el fragmento de `maven-compiler-plugin` para añadir al `pom.xml`.
+      Así lo sabe quien empezó con una versión anterior y conserva el `pom.xml` original.
+- [ ] Añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (D1).
 - [ ] Entrada en `openxava/changelog.txt`.
 - [ ] Revisar si el inductor `chat_welcome` debe mencionarlo (probablemente no: depende de cada app).
 - [ ] Suite de chattest y openxavatest en verde.
 
-## Decisiones abiertas
+## Decisiones
 
-- **D1. Nombres y descripción de parámetros.** openxava, el arquetipo y chattest no compilan con
-  `-parameters`, así que por defecto el LLM vería `arg0`, `arg1`. Opciones:
-  (a) aceptar `argN` y que el desarrollador los describa en el texto de `value`;
-  (b) añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (solo proyectos nuevos);
-  (c) anotación opcional de parámetro, por ejemplo `@ChatToolParameter("Date of the stock")`.
-  Recomendación: (b), y (a) como comportamiento por defecto si faltan los nombres. Dejar (c) para cuando
-  algún usuario lo pida.
-- **D2. Nombre del atributo `modifiesData`.** Alternativas: `readOnly=true` por defecto, o `updates`.
-- **D3. Límite de registros en `Collection<Entidad>`.** Propuesta: sin límite para el cálculo, porque lo
-  hace código Java y no el LLM, pero con un aviso en el log a partir de N registros. Alternativa:
-  límite fijo configurable en `xava.properties`.
+- **D1. Nombres de parámetros: DECIDIDO `-parameters`, sin anotación de parámetro.** openxava, el
+  arquetipo y chattest no compilan con `-parameters`. Se añade `-parameters` al `maven-compiler-plugin`
+  de los arquetipos y a chattest, y se documenta para proyectos existentes. Si la clase no se compiló
+  con `-parameters`, se usan `arg0`, `arg1`… y el desarrollador puede describirlos en el texto de
+  `value`. Se descarta una anotación de parámetro, ni `@P` de langchain4j (ata la API pública a
+  langchain4j) ni una propia de OpenXava (código más sucio y redundante: el nombre suele bastar y el
+  framework genera en el schema el formato a partir del tipo Java).
+- **D2. Nombre del atributo: DECIDIDO `modifiesData`.** Verbo en 3ª persona + objeto, como `extendsView`
+  (`@View`) o `depends` (`@DescriptionsList`); las mismas palabras que la propiedad
+  `chatModifyDataAvailable`, que lo controla. Ninguna anotación actual tiene un atributo sobre modificar
+  datos.
+- **D3. Límite de registros en `Collection<Entidad>`: DECIDIDO sin límite y sin aviso en el log.** Los
+  registros van al método Java, no al LLM, así que la ventana de contexto no se ve afectada (el límite
+  de 600 de las tools existentes es por eso). Un límite silencioso daría resultados incorrectos (un
+  total parcial presentado como total). El rendimiento de la lógica es responsabilidad del
+  programador, como en acciones o calculadores; para volúmenes grandes puede usar un método estático
+  sin colección con su propia consulta agregada. El framework debe cargar las entidades de forma
+  eficiente (consultas por bloques, no un `findEntity` por clave).
 
 ## Diferido (fuera de 8.1)
 
