@@ -36,11 +36,11 @@ public class Product {
 	@Embedded
 	Features features;
 	
-	@ChatTool("Units of this product sold in a year: sum of the quantities in the details of the invoices of that year. Use it for questions about how many units of a product were sold in a year")
+	@ChatTool("Units of this product sold in a year: sum of the quantities in the details of the paid invoices of that year, because the company only recognizes a sale when it is collected. Use it for questions about how many units of a product were sold in a year")
 	public long getQuantitySold(int year) {
 		Long result = XPersistence.getManager().createQuery(
 			"select sum(d.quantity) from Invoice i join i.details d " +
-			"where d.product.number = :number and i.year = :year", Long.class)
+			"where d.product.number = :number and i.year = :year and i.paid = true", Long.class)
 			.setParameter("number", number)
 			.setParameter("year", year)
 			.getSingleResult();

@@ -183,7 +183,10 @@ que el LLM usa la tool y no infiere:
   pagadas. Implementado en la fase 1 con un nuevo campo `Invoice.paid` (`@Hidden`, fuera de vistas y
   tabs), que el LLM no puede ver ni adivinar; la alternativa "más de 30 días" se descartó porque todos
   los datos de prueba son antiguos y la regla degeneraría.
-- `Product.getQuantitySold(int year)` (instancia, con parámetro simple).
+- `Product.getQuantitySold(int year)` (instancia, con parámetro simple): unidades en facturas
+  **cobradas** (`paid`), porque la empresa solo reconoce la venta al cobrarla. La regla original
+  (todas las facturas) se descartó en la fase 1 porque era deducible sumando los detalles visibles:
+  `assertChatToolInstanceMethodWithParams()` salía verde sin implementar la feature.
 - `Customer.getBestCustomer(LocalDate from, LocalDate to)` (estático, con parámetros fecha, devuelve
   una entidad).
 - `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición).
@@ -200,7 +203,7 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
   cliente?" → 6.353,71 (su factura 2021/2 de 54.450,00 está pagada; la suma de todas sería 60.803,71).
 - `assertChatToolFollowReferenceFromInvoice()`: en el detalle de la factura 2024/1, "¿cómo va el
   balance de este cliente?" → 61.710,00 (Carlos Ann; la suma de todas sería 76.968,10).
-- `assertChatToolInstanceMethodWithParams()`: unidades de XavaPro Enterprise vendidas en 2022 → 44.
+- `assertChatToolInstanceMethodWithParams()`: unidades de Learn OpenXava by example vendidas en 2025 → 12 (19 en la no cobrada 2025/1 + 12 en la cobrada 2025/3; sumar todo lo visible daría 31).
 - `assertChatToolStatic()`: mejor cliente de 2024 → Luigi Nono (62.920,00 > 61.710,00 de Carlos Ann).
   Se pide un año concreto, no "el año pasado", para que el valor esperado no dependa de la fecha actual.
 - `assertChatToolModifiesData()`: descuento del 50% a la factura 2023/1: total 23.060,18 → 11.530,09.
