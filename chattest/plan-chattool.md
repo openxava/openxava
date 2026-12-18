@@ -1,0 +1,269 @@
+# Plan: tools de negocio con `@ChatTool` en el chat IA (OpenXava 8.1)
+
+## Objetivo
+
+Permitir que el desarrollador aporte al chat IA su conocimiento del negocio **como código**, anotando
+métodos de sus entidades con `@ChatTool`. El chat los publica como tools para el LLM, que los llama en
+vez de inferir reglas a partir del modelo de datos.
+
+Caso motivador: en el detalle de un pedido, "¿cómo va el balance de este cliente?" debe
+responderse con la regla contable de la empresa, no con una interpretación del LLM.
+
+```java
+@Entity
+public class Customer {
+
+    @ChatTool("Balance of the customer according to the accounts receivable rules of the company")
+    public BigDecimal getBalance() { ... }
+
+}
+
+@Entity
+public class Product {
+
+    @ChatTool("Stock of the product at a given date, rebuilding the stock card")
+    public BigDecimal getStockAt(LocalDate date) { ... }
+
+    @ChatTool("Products that need to be replenished according to sales, stock and lead time")
+    public static Collection<Product> getProductsToReplenish() { ... }
+
+    @ChatTool(value="Recalculate the minimum stock of the product", modifiesData=true)
+    public void recalculateMinimumStock() { ... }
+
+}
+```
+
+## Diseño detallado
+
+### 1. La anotación
+
+`org.openxava.annotations.ChatTool` (`@Retention(RUNTIME)`, `@Target(METHOD)`, `@since 8.1`).
+
+| Atributo       | Tipo      | Por defecto | Significado                                                        |
+|----------------|-----------|-------------|--------------------------------------------------------------------|
+| `value`        | `String`  | obligatorio | Descripción para el LLM: qué calcula y cuándo usarla. En inglés recomendado, sin i18n. |
+| `modifiesData` | `boolean` | `false`     | El método modifica datos: requiere `chatModifyDataAvailable`, hace commit y refresca la UI. |
+
+Se usa una anotación propia y no `@Tool` de langchain4j para no atar la API pública de OpenXava a una
+librería que cambia de versión con frecuencia, y para poder añadir metadatos propios (`modifiesData`).
+
+### 2. Tipos de métodos soportados
+
+- **Método de instancia** (`public`, no estático): opera sobre un registro concreto. El framework expone
+  al LLM un parámetro extra `key` (el `hiddenKey`, igual que en `getEntityDetails`/`updateEntity`),
+  carga la entidad con `MapFacade.findEntity(modelName, key)` e invoca el método sobre ella.
+- **Método estático** (`public static`): consultas que cruzan registros o módulos. Sin parámetro `key`.
+- Se buscan también en superclases (`@MappedSuperclass`, por ejemplo `Identifiable` o una base del
+  usuario), usando `getMethods()` del POJO.
+
+### 3. Parámetros soportados
+
+| Tipo Java                                                  | Lo que recibe el LLM                      | Conversión                                      |
+|------------------------------------------------------------|-------------------------------------------|-------------------------------------------------|
+| `String`                                                   | string                                    | directa                                         |
+| `int/long/short/Integer/Long/Short`, `BigDecimal`, `double/float` | integer / number                   | numérica                                        |
+| `boolean/Boolean`                                          | boolean                                   | directa                                         |
+| `LocalDate`, `java.util.Date`, `LocalDateTime`             | string ISO (`yyyy-MM-dd`)                 | parseo ISO, como `parseValue` de `BaseEntityTools` |
+| `enum`                                                     | string con `enum` de valores en el schema | `Enum.valueOf`                                  |
+| Entidad (`@Entity`)                                        | objeto JSON con su `hiddenKey`            | `MapFacade.findEntity`                          |
+| `Collection<Entidad>` / `List<Entidad>`                    | string `condition` (ver §7)               | lista actual o consulta por condición           |
+
+Un método con algún parámetro de tipo no soportado **no se publica**: se emite un `log.warn` con el
+motivo al arrancar y la aplicación sigue funcionando. Nunca se lanza una excepción en el arranque.
+
+**Nombres de parámetros**: las tool specs se construyen a mano con `JsonObjectSchema`, así que el
+nombre lo elegimos nosotros. Si la clase se compiló con `-parameters` (`Parameter.isNamePresent()`) se
+usa el nombre real; si no, `arg0`, `arg1`… (ver decisión abierta D1).
+
+### 4. Valor devuelto
+
+Se convierte a `String` para el LLM con un formateador propio:
+
+- `null` / `void`: `"null"` o `"Done"`.
+- Tipos simples, `BigDecimal` (con `toPlainString`) y fechas (ISO): `toString`.
+- Entidad: mapa con su `hiddenKey` y los miembros de su vista por defecto, usando
+  `MapFacade.getValues`, igual que `getEntityDetails`. Así se evita navegar el grafo JPA entero.
+- `Collection`/array de entidades: array JSON de lo anterior, con el mismo límite de 600 registros que
+  las tools existentes.
+- `Map`, `Collection` de simples, POJOs: JSON con `org.json` (ya es dependencia de openxava).
+
+### 5. Nombre y descripción de la tool
+
+- Nombre: `<Entidad>_<método>`, por ejemplo `Customer_getBalance`. Es válido para OpenAI
+  (`^[a-zA-Z0-9_-]{1,64}$`). Si hay sobrecarga se añade un sufijo numérico y un `log.warn`.
+- Descripción enviada: `"[Business tool of <Entidad>] " + value`, más una coletilla automática para
+  los métodos de instancia: `"Requires the key of a <Entidad>: obtain it from the current record,
+  from a reference in getEntityDetails or with findEntitiesByCondition."`
+
+### 6. Registro y ejecución
+
+Nuevas clases en `org.openxava.chat.impl`:
+
+- **`ChatToolsRegistry`** (estático, con caché perezosa): recorre `MetaComponent.getAll()`, toma las
+  entidades no transitorias y su clase POJO (`MetaModel.getPOJOClass()`), localiza los métodos
+  `@ChatTool`, los valida y construye un descriptor inmutable por método: entidad, `Method`, instancia
+  o estático, `ToolSpecification`, convertidores de parámetros y `modifiesData`. Se calcula una sola vez
+  por JVM.
+- **`BusinessTools extends BaseEntityTools`** (una instancia por sesión, como `EntityTools`): construye
+  el `Map<ToolSpecification, ToolExecutor>` para la sesión y ejecuta las llamadas. Hereda
+  `checkEntityAvailable`, `getTab`, `refreshUINeeded` y `setSession`.
+
+Integración con langchain4j 1.18.1: `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` convive con
+`tools(Object...)` (verificarlo en la fase 0). Se usa el mapa estático en la creación del `Assistant`,
+igual que el resto de tools por sesión.
+
+Flujo de una llamada (`ToolExecutor.execute`):
+
+1. `setupWindowId()`.
+2. **Permisos**: `checkEntityAvailable(entidad)`. Mismo criterio que `updateEntity`: acceso al módulo,
+   sin comprobar acciones de XavaPro (eso se revisará en 8.1.1 junto con update y create).
+3. Parsear los argumentos JSON y convertirlos (§3). Si un argumento no es válido, devolver
+   `"ERROR: ..."` explicando el formato esperado, para que el LLM reintente.
+4. Si es de instancia: cargar la entidad por `key`. Si no existe, devolver error.
+5. Invocar por reflexión. Desenvolver la `InvocationTargetException` y devolver su mensaje como
+   `"ERROR: ..."`. Las `ValidationException` de OpenXava se traducen con sus mensajes, como en
+   `EntityCreateTools`.
+6. **Transacción**:
+   - `modifiesData=false`: `XPersistence.rollback()` siempre, para que nada que el método toque por
+     error se grabe con el `commit()` del `finally` de `ChatEndpoint.onMessage`.
+   - `modifiesData=true`: `XPersistence.commit()` si va bien, `rollback()` si falla. Si va bien,
+     `refreshUINeeded = true`.
+7. Formatear el resultado (§4) y escribir logs `[TOOL]` con tiempo, igual que el resto de tools.
+
+En `ChatServiceImpl`:
+
+- Crear `BusinessTools` por sesión (`businessToolsMap`), igual que `EntityModifyTools`.
+- Publicar solo las tools cuya entidad esté en `getAvailableEntityNames()` de la sesión, y las
+  `modifiesData` solo si `XavaPreferences.isChatModifyDataAvailable()`.
+- Añadirlas a `setSession`, `clearMemory` y `consumeRefreshUINeeded`.
+
+### 7. Contexto: registro actual y lista actual
+
+- **Registro actual**: no requiere nada nuevo. El LLM obtiene la clave con
+  `getCurrentDisplayedEntity()`. Si la tool es de otra entidad (cliente desde un pedido), sigue la
+  referencia con `getEntityDetails`, comprobando en la fase 0 que el valor de la referencia incluye su
+  clave. Se ejecuta sobre los **datos grabados**, no sobre los cambios sin grabar de la vista; hay que
+  documentarlo. Con un registro nuevo sin clave la tool no puede ejecutarse y el LLM lo explica.
+- **Lista actual**: los parámetros `Collection<Entidad>` se exponen al LLM como un string `condition`
+  con la misma semántica que `generateReport`: **vacía = la lista que se ve en pantalla** (clonando el
+  `xava_tab` del módulo, con su filtro, condición base y `@Tab(filter)`); si no está vacía, se crea un
+  `Tab` con `setBaseCondition(normalizeCondition(...))`. Se reutiliza el código de los caminos 1a/1b de
+  `generateReport`, extraído a un método común. Las claves del `Tab` se convierten en entidades con
+  `MapFacade.findEntity`. Límite de registros: ver decisión abierta D3.
+
+### 8. Refresco de la UI
+
+Se reutiliza el mecanismo existente: `refreshUINeeded` → `ChatEndpoint` envía `__REFRESH_UI__` →
+`chat.js` ejecuta `List.filter` en modo lista o `CRUD.refresh` en modo detalle. `CRUD.refresh` recarga
+desde la base de datos y **descarta cambios sin grabar** de la vista, por eso solo se refresca con
+`modifiesData=true`.
+
+### 9. System prompt
+
+Nueva regla en `ChatServiceImpl.Assistant`, a validar con PromptLab:
+
+> 8. Tools named `Entity_method` are business tools provided by the application, encoding the official
+> business rules. When a business tool answers the question (balances, stocks, totals, etc.), ALWAYS
+> use it instead of calculating the result from raw data, and do not ask the user to choose an
+> interpretation. If it requires the key of a record, obtain it first (current record, references of
+> getEntityDetails or findEntitiesByCondition).
+
+### 10. Casos de prueba en chattest
+
+Cambios en el modelo, con reglas **deliberadamente no deducibles** del modelo de datos, para comprobar
+que el LLM usa la tool y no infiere:
+
+- `Customer.getBalance()` (instancia, sin parámetros): por ejemplo, la suma de los totales de sus
+  facturas con más de 30 días de antigüedad. El "30 días" no se puede adivinar.
+- `Product.getQuantitySold(int year)` (instancia, con parámetro simple).
+- `Customer.getBestCustomer(LocalDate from, LocalDate to)` (estático, con parámetros fecha, devuelve
+  una entidad).
+- `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición).
+- `Invoice.applyDiscount(BigDecimal percentage)` con `modifiesData=true` (modifica `unitPrice` de los
+  detalles; el total visible cambia tras el refresco).
+- Un método que lanza `ValidationException` en ciertos casos (error de negocio explicado al usuario).
+
+Tests nuevos en `ChatTest`, con valores esperados calculados a mano sobre `chattest/data`:
+
+- `testChatToolInstanceFromCurrentRecord`: en el detalle de un cliente, "¿cuál es su balance?".
+- `testChatToolFollowingReference`: en el detalle de una factura, "¿cómo va el balance de este
+  cliente?" .
+- `testChatToolWithParameters`: "¿cuántas unidades del producto X se vendieron en 2024?".
+- `testChatToolStatic`: "¿quién fue el mejor cliente del año pasado?".
+- `testChatToolCurrentList`: filtrar clientes y preguntar "¿cuál es el balance total de estos
+  clientes?"; después con un filtro explícito distinto del visible.
+- `testChatToolModifiesData`: aplicar un descuento a la factura actual y verificar el total refrescado.
+- `testChatToolError`: el mensaje de validación llega al usuario.
+- Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
+  o queda como prueba manual en una app con XavaPro.
+
+## Fases
+
+### Fase 0: verificaciones previas (spike)
+- [ ] Confirmar que `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` y `tools(Object...)`
+      funcionan juntos en 1.18.1.
+- [ ] Confirmar que `getEntityDetails` de `Invoice` devuelve la clave de `customer`, necesaria para
+      seguir la referencia. Si no, ajustarlo.
+- [ ] Confirmar que `MetaComponent.getAll()` es asequible en la primera creación del `Assistant`.
+
+### Fase 1: anotación y registro
+- [ ] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1`.
+- [ ] `ChatToolsRegistry`: descubrimiento, validación de firmas, `log.warn` en los casos no soportados,
+      construcción de `ToolSpecification` (nombre, descripción, schema de parámetros).
+
+### Fase 2: ejecución
+- [ ] Convertidores de parámetros (§3, salvo `Collection<Entidad>`).
+- [ ] Carga de la instancia por `key`, invocación y desenvolvimiento de excepciones.
+- [ ] Formateador de resultados (§4).
+- [ ] Transacciones según `modifiesData` (§6.6).
+
+### Fase 3: integración en el chat
+- [ ] `BusinessTools` por sesión en `ChatServiceImpl`: filtro por permisos y por
+      `chatModifyDataAvailable`, `setSession`, `clearMemory`, `consumeRefreshUINeeded`.
+- [ ] Prueba manual rápida con un método `@ChatTool` en chattest.
+
+### Fase 4: system prompt
+- [ ] Regla 8 (§9).
+- [ ] Validación estadística con PromptLab (10/10 por escenario), sin regresión en los escenarios
+      existentes (filtros, informes, pronombres).
+
+### Fase 5: tests en chattest
+- [ ] Métodos `@ChatTool` en el modelo de chattest y datos de prueba necesarios.
+- [ ] Tests de §10, salvo el de lista actual.
+- [ ] Suite completa de `ChatTest` en verde, varias pasadas.
+
+### Fase 6: parámetros `Collection<Entidad>` (lista actual / condición)
+- [ ] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común.
+- [ ] Convertidor `Collection<Entidad>` con el parámetro `condition`.
+- [ ] `testChatToolCurrentList` y validación con PromptLab ("estos clientes" frente a filtro explícito).
+
+### Fase 7: documentación y cierre
+- [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
+      (nuevo en v8.1)" en `ai-chat_en.html` y `ai-chat_es.html`, siguiendo el formato de las secciones
+      v8.1 existentes. Revisar si la referencia de anotaciones de la doc debe incluirla también.
+- [ ] Entrada en `openxava/changelog.txt`.
+- [ ] Revisar si el inductor `chat_welcome` debe mencionarlo (probablemente no: depende de cada app).
+- [ ] Suite de chattest y openxavatest en verde.
+
+## Decisiones abiertas
+
+- **D1. Nombres y descripción de parámetros.** openxava, el arquetipo y chattest no compilan con
+  `-parameters`, así que por defecto el LLM vería `arg0`, `arg1`. Opciones:
+  (a) aceptar `argN` y que el desarrollador los describa en el texto de `value`;
+  (b) añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (solo proyectos nuevos);
+  (c) anotación opcional de parámetro, por ejemplo `@ChatToolParameter("Date of the stock")`.
+  Recomendación: (b), y (a) como comportamiento por defecto si faltan los nombres. Dejar (c) para cuando
+  algún usuario lo pida.
+- **D2. Nombre del atributo `modifiesData`.** Alternativas: `readOnly=true` por defecto, o `updates`.
+- **D3. Límite de registros en `Collection<Entidad>`.** Propuesta: sin límite para el cálculo, porque lo
+  hace código Java y no el LLM, pero con un aviso en el log a partir de N registros. Alternativa:
+  límite fijo configurable en `xava.properties`.
+
+## Diferido (fuera de 8.1)
+
+- Tools en clases fuera de las entidades (opción 2 original), cuando la opción 1 se quede corta. Misma
+  anotación y mismo `ChatToolsRegistry`, solo cambia el descubrimiento.
+- `@ChatTool` en clases transitorias o embebibles.
+- Comprobación de permisos de acciones de XavaPro (8.1.1, junto con `updateEntity` y `createEntity`).
+- `toolSearchStrategy` de langchain4j para aplicaciones con muchísimas tools.
+- Descripciones con i18n.
