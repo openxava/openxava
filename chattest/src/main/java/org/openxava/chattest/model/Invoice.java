@@ -58,7 +58,7 @@ public class Invoice extends Identifiable {
 	@Calculation("sum(details.amount) + tax")
 	BigDecimal total;	
 	
-	@Hidden
+	@Hidden // Must be hidden in order not be see by the LLM, so the cases in testChatTool be valid
 	boolean paid;
 	
 	@ChatTool(value="Applies a discount to the invoice reducing the unit price of all its details by the given percentage. Use it when the user asks to apply a discount to an invoice", modifiesData=true)

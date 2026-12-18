@@ -1,7 +1,6 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- ¿Por qué paid en Invoice es hidden?
 - ¿No funcionaría sin tool?
     - assertChatToolInstanceMethodWithParams()
     - assertChatToolModifiesData()
