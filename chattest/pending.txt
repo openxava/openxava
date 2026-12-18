@@ -1,8 +1,8 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- ¿No funcionaría sin tool?
+- ¿No funcionaría sin tool? TMR ME QUEDÉ PARA PROBAR ESTO
     - assertChatToolModifiesData()
-- Probar los asserts uno a uno, y sus prompts en el chat.
+- Probar los asserts uno a uno, y sus prompts en el chat. TMR PROBAR ANTES DE FASE 2
 - Probar a mano que cuando desactivamos la modificación en xava.properties
     las tools con modifiesData=true no funcionan,
