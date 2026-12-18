@@ -1021,6 +1021,154 @@ public class ChatTest extends WebDriverTestBase {
         assertCanGenerateReportsQuestion();
     }
     
+    public void testChatTool() throws Exception {
+        assertChatToolInstanceMethod();
+        assertChatToolFollowReferenceFromInvoice();
+        assertChatToolInstanceMethodWithParams();
+        assertChatToolStaticMethod();
+        assertChatToolValidationError();
+        assertChatToolModifiesData();
+        assertChatToolCurrentList();
+    }
+    
+    private void assertChatToolInstanceMethod() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // Javier Corcobado: invoice 2021/2 (54,450.00) is paid, invoice 2025/1 (6,353.71) unpaid
+        // The balance according to the business rule is 6,353.71, not 60,803.71 (sum of all)
+        execute("List.viewDetail", "row=1");
+        assertValue("number", "2");
+        assertValue("name", "Javier Corcobado");
+        
+        sendChatMessage("What is the balance of this customer?");
+        String response = waitForChatResponse();
+        
+        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
+        assertTrue("Response should contain the balance 6353.71, but was: " + response, digits.contains("635371"));
+        assertTrue("Response should not contain the sum of all invoices 60803.71, but was: " + response, !digits.contains("6080371"));
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolFollowReferenceFromInvoice() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Invoice 2024/1 of Carlos Ann: he has invoice 2023/2 (15,258.10) paid,
+        // so his balance is 61,710.00, not 76,968.10
+        execute("List.viewDetail", "row=6");
+        assertValue("year", "2024");
+        assertValue("number", "1");
+        
+        sendChatMessage("How is the balance of this customer?");
+        String response = waitForChatResponse();
+        
+        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
+        assertTrue("Response should contain the balance 61710.00, but was: " + response, digits.contains("6171000"));
+        assertTrue("Response should not contain the sum of all invoices 76968.10, but was: " + response, !digits.contains("7696810"));
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolInstanceMethodWithParams() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        // XavaPro Enterprise: 17 units in 2021, 44 in 2022, 14 in 2025
+        execute("List.viewDetail", "row=3");
+        assertValue("description", "XavaPro Enterprise");
+        
+        sendChatMessage("How many units of this product were sold in 2022?");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain '44', but was: " + response, response.contains("44"));
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolStaticMethod() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // In 2024: Carlos Ann 61,710.00 and Luigi Nono 62,920.00, so Luigi Nono is the best
+        sendChatMessage("Who was the best customer of 2024?");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain 'Luigi Nono', but was: " + response, response.contains("Luigi Nono"));
+    }
+    
+    private void assertChatToolValidationError() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        execute("List.viewDetail", "row=4");
+        assertValue("year", "2023");
+        assertValue("number", "1");
+        
+        sendChatMessage("Aplica un descuento del 80% a esta factura");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should explain that the discount cannot be greater than 50%, but was: " + response,
+            response.contains("50"));
+        
+        execute("Mode.list");
+        // The invoice should not be modified
+        assertValueInList(4, 4, "23,060.18");
+    }
+    
+    private void assertChatToolModifiesData() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Invoice 2023/1: total 23,060.18. With a 50% discount the total is 11,530.09
+        execute("List.viewDetail", "row=4");
+        assertValue("year", "2023");
+        assertValue("number", "1");
+        
+        sendChatMessage("Apply a 50% discount to this invoice");
+        waitForChatResponse();
+        
+        execute("Mode.list");
+        assertValueInList(4, 4, "11,530.09");
+        
+        // Restore: a discount of -100% multiplies the prices by 2, the exact inverse
+        execute("List.viewDetail", "row=4");
+        sendChatMessage("Apply a -100% discount to this invoice");
+        waitForChatResponse();
+        
+        execute("Mode.list");
+        assertValueInList(4, 4, "23,060.18");
+    }
+    
+    private void assertChatToolCurrentList() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        sendChatMessage("Filter the customers from Spain");
+        waitForChatResponse();
+        Thread.sleep(500);
+        assertListRowCount(2);
+        
+        // Javier Corcobado 6,353.71 + Juanito Valderrama 61,710.00 = 68,063.71
+        sendChatMessage("What is the total balance of these customers?");
+        String response = waitForChatResponse();
+        
+        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
+        assertTrue("Response should contain the total balance 68063.71, but was: " + response, digits.contains("6806371"));
+        
+        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,331.22
+        sendChatMessage("And the total balance of the customers from Belgium?");
+        response = waitForChatResponse();
+        
+        digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
+        assertTrue("Response should contain the total balance 23331.22, but was: " + response, digits.contains("2333122"));
+        assertTrue("Response should not contain the balance of the visible list 68063.71, but was: " + response, !digits.contains("6806371"));
+        
+        clearListCondition();
+        assertListRowCount(9);
+    }
+    
     private void assertReportFromFilteredList() throws Exception {
         goModule("Customer");
         clickNewConversation();

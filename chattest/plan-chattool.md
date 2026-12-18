@@ -179,8 +179,10 @@ Nueva regla en `ChatServiceImpl.Assistant`, a validar con PromptLab:
 Cambios en el modelo, con reglas **deliberadamente no deducibles** del modelo de datos, para comprobar
 que el LLM usa la tool y no infiere:
 
-- `Customer.getBalance()` (instancia, sin parámetros): por ejemplo, la suma de los totales de sus
-  facturas con más de 30 días de antigüedad. El "30 días" no se puede adivinar.
+- `Customer.getBalance()` (instancia, sin parámetros): la suma de los totales de sus facturas no
+  pagadas. Implementado en la fase 1 con un nuevo campo `Invoice.paid` (`@Hidden`, fuera de vistas y
+  tabs), que el LLM no puede ver ni adivinar; la alternativa "más de 30 días" se descartó porque todos
+  los datos de prueba son antiguos y la regla degeneraría.
 - `Product.getQuantitySold(int year)` (instancia, con parámetro simple).
 - `Customer.getBestCustomer(LocalDate from, LocalDate to)` (estático, con parámetros fecha, devuelve
   una entidad).
@@ -194,14 +196,18 @@ siguiendo la convención de `testFilterList`, `testOrderList` o `testGenerateRep
 empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calculados a mano sobre
 `chattest/data`:
 
-- `assertChatToolInstanceFromCurrentRecord()`: en el detalle de un cliente, "¿cuál es su balance?".
-- `assertChatToolFollowingReference()`: en el detalle de una factura, "¿cómo va el balance de este
-  cliente?".
-- `assertChatToolWithParameters()`: "¿cuántas unidades del producto X se vendieron en 2024?".
-- `assertChatToolStatic()`: "¿quién fue el mejor cliente del año pasado?".
-- `assertChatToolModifiesData()`: aplicar un descuento a la factura actual y verificar el total
-  refrescado. Deja los datos como estaban.
-- `assertChatToolError()`: el mensaje de validación llega al usuario.
+- `assertChatToolInstanceMethod()`: en el detalle de Javier Corcobado, "¿cuál es el balance de este
+  cliente?" → 6.353,71 (su factura 2021/2 de 54.450,00 está pagada; la suma de todas sería 60.803,71).
+- `assertChatToolFollowReferenceFromInvoice()`: en el detalle de la factura 2024/1, "¿cómo va el
+  balance de este cliente?" → 61.710,00 (Carlos Ann; la suma de todas sería 76.968,10).
+- `assertChatToolInstanceMethodWithParams()`: unidades de XavaPro Enterprise vendidas en 2022 → 44.
+- `assertChatToolStatic()`: mejor cliente de 2024 → Luigi Nono (62.920,00 > 61.710,00 de Carlos Ann).
+  Se pide un año concreto, no "el año pasado", para que el valor esperado no dependa de la fecha actual.
+- `assertChatToolModifiesData()`: descuento del 50% a la factura 2023/1: total 23.060,18 → 11.530,09.
+  Restaura con un descuento del -100% (factor 2 exacto). Nota: `applyDiscount` recalcula `amount`,
+  `tax` y `total` porque `@Calculation` solo actúa en la capa de UI, no en la lógica de negocio.
+- `assertChatToolValidationError()`: descuento del 80% → el usuario ve el límite del 50% y la factura
+  no cambia. `applyDiscount` es también el método que lanza `ValidationException`.
 - `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
   balance total de estos clientes?"; después con un filtro explícito distinto del visible.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
@@ -227,14 +233,15 @@ siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde a
       hotswap, usa el metamodelo JPA, ya usado por `AllModulesNamesProvider`). Coste asumible: cacheado
       tras el primer uso. Diseño actualizado en §6.
 
-### Fase 1: anotación, modelo de chattest y tests en rojo
-- [ ] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1` (necesaria para compilar el
+### Fase 1: anotación, modelo de chattest y tests en rojo — COMPLETADA
+- [x] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1` (necesaria para compilar el
       modelo).
-- [ ] Añadir `-parameters` al `maven-compiler-plugin` de `chattest/pom.xml` (D1).
-- [ ] Modificar el modelo de chattest: los métodos `@ChatTool` de §10 en `Customer`, `Product` e
-      `Invoice`, y los datos de prueba necesarios en `chattest/data`.
-- [ ] Calcular a mano los valores esperados sobre los datos de prueba.
-- [ ] `testChatTool()` con todos los `assertXXX()` de §10, incluido el de lista actual. Todos en rojo.
+- [x] Añadir `-parameters` al `maven-compiler-plugin` de `chattest/pom.xml` (D1).
+- [x] Modificar el modelo de chattest: los métodos `@ChatTool` de §10 en `Customer`, `Product` e
+      `Invoice`, y los datos de prueba necesarios en `chattest/data`. HECHO: columna `PAID` añadida a
+      la tabla INVOICE del script HSQLDB (pagadas: 2021/2, 2022/2, 2023/2 y 2025/3).
+- [x] Calcular a mano los valores esperados sobre los datos de prueba.
+- [x] `testChatTool()` con todos los `assertXXX()` de §10, incluido el de lista actual. Todos en rojo.
 
 ### Fase 2: registro y ejecución
 - [ ] `ChatToolsRegistry`: descubrimiento, validación de firmas, `log.warn` en los casos no soportados,
