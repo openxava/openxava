@@ -99,18 +99,24 @@ Se convierte a `String` para el LLM con un formateador propio:
 
 Nuevas clases en `org.openxava.chat.impl`:
 
-- **`ChatToolsRegistry`** (estático, con caché perezosa): recorre `MetaComponent.getAll()`, toma las
-  entidades no transitorias y su clase POJO (`MetaModel.getPOJOClass()`), localiza los métodos
-  `@ChatTool`, los valida y construye un descriptor inmutable por método: entidad, `Method`, instancia
-  o estático, `ToolSpecification`, convertidores de parámetros y `modifiesData`. Se calcula una sola vez
-  por JVM.
+- **`ChatToolsRegistry`** (estático, con caché perezosa): recorre
+  `AnnotatedClassParser.getManagedClassNames()` (público, estático, cacheado con invalidación por
+  hotswap; usa el metamodelo JPA, ya usado por `AllModulesNamesProvider`), carga cada clase con
+  `Class.forName`, filtra las anotadas con `@Entity` (descarta `@Embeddable`), localiza los métodos
+  `@ChatTool`, los valida y construye un descriptor inmutable por método: entidad (nombre simple de la
+  clase, que es el nombre de modelo en OpenXava), `Method`, instancia o estático, `ToolSpecification`,
+  convertidores de parámetros y `modifiesData`. Se calcula una sola vez por versión del modelo
+  (invalidar la caché cuando cambie `Hotswap.getPersistentModelVersion()`, igual que hace
+  `getManagedClassNames()`). NO usar `MetaComponent.getAll()`: itera `packages.properties`, un
+  mecanismo de las aplicaciones XML antiguas que no existe en las aplicaciones JPA modernas.
 - **`BusinessTools extends BaseEntityTools`** (una instancia por sesión, como `EntityTools`): construye
   el `Map<ToolSpecification, ToolExecutor>` para la sesión y ejecuta las llamadas. Hereda
   `checkEntityAvailable`, `getTab`, `refreshUINeeded` y `setSession`.
 
 Integración con langchain4j 1.18.1: `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` convive con
-`tools(Object...)` (verificarlo en la fase 0). Se usa el mapa estático en la creación del `Assistant`,
-igual que el resto de tools por sesión.
+`tools(Object...)` (verificado en la fase 0: ambos acumulan en las mismas listas internas de
+`ToolService`). Se usa el mapa estático en la creación del `Assistant`, igual que el resto de tools por
+sesión.
 
 Flujo de una llamada (`ToolExecutor.execute`):
 
@@ -206,12 +212,20 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 Enfoque: tests primero. La fase 1 deja el modelo y `testChatTool()` completos y en rojo; cada fase
 siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde al terminarla.
 
-### Fase 0: verificaciones previas (spike)
-- [ ] Confirmar que `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` y `tools(Object...)`
-      funcionan juntos en 1.18.1.
-- [ ] Confirmar que `getEntityDetails` de `Invoice` devuelve la clave de `customer`, necesaria para
-      seguir la referencia. Si no, ajustarlo.
-- [ ] Confirmar que `MetaComponent.getAll()` es asequible en la primera creación del `Assistant`.
+### Fase 0: verificaciones previas (spike) — COMPLETADA
+- [x] Confirmar que `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` y `tools(Object...)`
+      funcionan juntos en 1.18.1. CONFIRMADO: ambos acumulan en `ToolService.toolSpecifications` y
+      `toolExecutors` sin reemplazarse (fuente de 1.18.1).
+- [x] Confirmar que `getEntityDetails` de `Invoice` devuelve la clave de `customer`, necesaria para
+      seguir la referencia. CONFIRMADO: `customer` está en la vista de Invoice; `createMembersNames`
+      produce un submapa no nulo para la referencia y `MapFacadeBean.getValues` aplica `addKey` en cada
+      nivel con `includeKey=true`, así que el submapa `customer` incluye siempre su clave.
+- [x] Confirmar que `MetaComponent.getAll()` es asequible en la primera creación del `Assistant`.
+      NO ES EL MECANISMO CORRECTO: itera `packages.properties`, de las aplicaciones XML antiguas, que no
+      existe en las aplicaciones JPA modernas. El mecanismo correcto es
+      `AnnotatedClassParser.getManagedClassNames()` (público, estático, cacheado con invalidación por
+      hotswap, usa el metamodelo JPA, ya usado por `AllModulesNamesProvider`). Coste asumible: cacheado
+      tras el primer uso. Diseño actualizado en §6.
 
 ### Fase 1: anotación, modelo de chattest y tests en rojo
 - [ ] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1` (necesaria para compilar el
