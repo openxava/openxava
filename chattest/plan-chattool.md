@@ -196,12 +196,15 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 - `assertChatToolModifiesData()`: aplicar un descuento a la factura actual y verificar el total
   refrescado. Deja los datos como estaban.
 - `assertChatToolError()`: el mensaje de validación llega al usuario.
-- `assertChatToolCurrentList()` (fase 6): filtrar clientes y preguntar "¿cuál es el balance total de
-  estos clientes?"; después con un filtro explícito distinto del visible.
+- `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
+  balance total de estos clientes?"; después con un filtro explícito distinto del visible.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
   o queda como prueba manual en una app con XavaPro.
 
 ## Fases
+
+Enfoque: tests primero. La fase 1 deja el modelo y `testChatTool()` completos y en rojo; cada fase
+siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde al terminarla.
 
 ### Fase 0: verificaciones previas (spike)
 - [ ] Confirmar que `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` y `tools(Object...)`
@@ -210,40 +213,43 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
       seguir la referencia. Si no, ajustarlo.
 - [ ] Confirmar que `MetaComponent.getAll()` es asequible en la primera creación del `Assistant`.
 
-### Fase 1: anotación y registro
-- [ ] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1`.
+### Fase 1: anotación, modelo de chattest y tests en rojo
+- [ ] `org.openxava.annotations.ChatTool` con Javadoc y `@since 8.1` (necesaria para compilar el
+      modelo).
+- [ ] Añadir `-parameters` al `maven-compiler-plugin` de `chattest/pom.xml` (D1).
+- [ ] Modificar el modelo de chattest: los métodos `@ChatTool` de §10 en `Customer`, `Product` e
+      `Invoice`, y los datos de prueba necesarios en `chattest/data`.
+- [ ] Calcular a mano los valores esperados sobre los datos de prueba.
+- [ ] `testChatTool()` con todos los `assertXXX()` de §10, incluido el de lista actual. Todos en rojo.
+
+### Fase 2: registro y ejecución
 - [ ] `ChatToolsRegistry`: descubrimiento, validación de firmas, `log.warn` en los casos no soportados,
       construcción de `ToolSpecification` (nombre, descripción, schema de parámetros).
-
-### Fase 2: ejecución
 - [ ] Convertidores de parámetros (§3, salvo `Collection<Entidad>`).
 - [ ] Carga de la instancia por `key`, invocación y desenvolvimiento de excepciones.
 - [ ] Formateador de resultados (§4).
 - [ ] Transacciones según `modifiesData` (§6.6).
+- Sin integración en el chat todavía: `testChatTool()` sigue en rojo.
 
 ### Fase 3: integración en el chat
 - [ ] `BusinessTools` por sesión en `ChatServiceImpl`: filtro por permisos y por
       `chatModifyDataAvailable`, `setSession`, `clearMemory`, `consumeRefreshUINeeded`.
-- [ ] Prueba manual rápida con un método `@ChatTool` en chattest.
+- Verdes, al menos en algunas pasadas: todos los `assertXXX()` salvo `assertChatToolCurrentList()`.
 
 ### Fase 4: system prompt
 - [ ] Regla 8 (§9).
 - [ ] Validación estadística con PromptLab (10/10 por escenario), sin regresión en los escenarios
       existentes (filtros, informes, pronombres).
+- Verdes de forma estable (varias pasadas): todos los `assertXXX()` salvo `assertChatToolCurrentList()`,
+  y el resto de `ChatTest`.
 
-### Fase 5: tests en chattest
-- [ ] Añadir `-parameters` al `maven-compiler-plugin` de `chattest/pom.xml` (D1).
-- [ ] Métodos `@ChatTool` en el modelo de chattest y datos de prueba necesarios.
-- [ ] `testChatTool()` con los `assertXXX()` de §10, salvo el de lista actual.
-- [ ] Suite completa de `ChatTest` en verde, varias pasadas.
-
-### Fase 6: parámetros `Collection<Entidad>` (lista actual / condición)
+### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición)
 - [ ] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común.
 - [ ] Convertidor `Collection<Entidad>` con el parámetro `condition`.
-- [ ] `assertChatToolCurrentList()` en `testChatTool()` y validación con PromptLab ("estos clientes"
-      frente a filtro explícito).
+- [ ] Validación con PromptLab ("estos clientes" frente a filtro explícito).
+- Verde: `assertChatToolCurrentList()`. `testChatTool()` completo en verde.
 
-### Fase 7: documentación y cierre
+### Fase 6: documentación y cierre
 - [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
       (nuevo en v8.1)" en `ai-chat_en.html` y `ai-chat_es.html`, siguiendo el formato de las secciones
       v8.1 existentes. Revisar si la referencia de anotaciones de la doc debe incluirla también.
