@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -1022,9 +1023,9 @@ public class ChatTest extends WebDriverTestBase {
     }
     
     public void testChatTool() throws Exception {
-        // tmr assertChatToolInstanceMethod();
+        assertChatToolInstanceMethod();
         // tmr assertChatToolFollowReferenceFromInvoice();
-        assertChatToolInstanceMethodWithParams();
+        // tmr assertChatToolInstanceMethodWithParams();
         // tmr assertChatToolStaticMethod();
         // tmr assertChatToolValidationError();
         // tmr assertChatToolModifiesData();
@@ -1036,7 +1037,7 @@ public class ChatTest extends WebDriverTestBase {
         clickNewConversation();
         
         // Javier Corcobado: invoice 2021/2 (54,450.00) is paid, invoice 2025/1 (6,353.71) unpaid
-        // The balance according to the business rule is 6,353.71, not 60,803.71 (sum of all)
+        // The balance adds an internal fee of 37.53, impossible to deduce from entity data: 6,391.24
         execute("List.viewDetail", "row=1");
         assertValue("number", "2");
         assertValue("name", "Javier Corcobado");
@@ -1044,9 +1045,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("What is the balance of this customer?");
         String response = waitForChatResponse();
         
-        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
-        assertTrue("Response should contain the balance 6353.71, but was: " + response, digits.contains("635371"));
-        assertTrue("Response should not contain the sum of all invoices 60803.71, but was: " + response, !digits.contains("6080371"));
+        assertResponseContainsAmount(response, "6391.24", "balance");
         
         execute("Mode.list");
     }
@@ -1055,8 +1054,8 @@ public class ChatTest extends WebDriverTestBase {
         goModule("Invoice");
         clickNewConversation();
         
-        // Invoice 2024/1 of Carlos Ann: he has invoice 2023/2 (15,258.10) paid,
-        // so his balance is 61,710.00, not 76,968.10
+        // Invoice 2024/1 of Carlos Ann: he has invoice 2023/2 (15,258.10) paid.
+        // With the internal fee of 37.53 his balance is 61,747.53, not 76,968.10
         execute("List.viewDetail", "row=6");
         assertValue("year", "2024");
         assertValue("number", "1");
@@ -1064,9 +1063,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("How is the balance of this customer?");
         String response = waitForChatResponse();
         
-        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
-        assertTrue("Response should contain the balance 61710.00, but was: " + response, digits.contains("6171000"));
-        assertTrue("Response should not contain the sum of all invoices 76968.10, but was: " + response, !digits.contains("7696810"));
+        assertResponseContainsAmount(response, "61747.53", "balance");
         
         execute("Mode.list");
     }
@@ -1152,20 +1149,17 @@ public class ChatTest extends WebDriverTestBase {
         Thread.sleep(500);
         assertListRowCount(2);
         
-        // Javier Corcobado 6,353.71 + Juanito Valderrama 61,710.00 = 68,063.71
+        // Javier Corcobado 6,391.24 + Juanito Valderrama 61,747.53 = 68,138.77
         sendChatMessage("What is the total balance of these customers?");
         String response = waitForChatResponse();
         
-        String digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
-        assertTrue("Response should contain the total balance 68063.71, but was: " + response, digits.contains("6806371"));
+        assertResponseContainsAmount(response, "68138.77", "total balance");
         
-        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,331.22
+        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,368.75
         sendChatMessage("And the total balance of the customers from Belgium?");
         response = waitForChatResponse();
         
-        digits = response.replaceAll("[.,\\s\\u00A0\\u202F]", "");
-        assertTrue("Response should contain the total balance 23331.22, but was: " + response, digits.contains("2333122"));
-        assertTrue("Response should not contain the balance of the visible list 68063.71, but was: " + response, !digits.contains("6806371"));
+        assertResponseContainsAmount(response, "23368.75", "total balance");
         
         clearListCondition();
         assertListRowCount(9);
@@ -1318,6 +1312,28 @@ public class ChatTest extends WebDriverTestBase {
         assertNull("No report card should be produced for a plain question", getLastMessageReportCardHref());
     }
     
+    private void assertResponseContainsAmount(String response, String amount, String label) {
+        assertTrue("Response should contain the " + label + " " + amount + ", but was: " + response,
+            containsAmount(response, amount));
+    }
+
+    private boolean containsAmount(String response, String amount) {
+        int decimalSeparator = amount.indexOf('.');
+        String integerPart = amount.substring(0, decimalSeparator);
+        String decimalPart = amount.substring(decimalSeparator + 1);
+        StringBuilder groupedIntegerPart = new StringBuilder();
+        int firstGroupLength = integerPart.length() % 3;
+        if (firstGroupLength == 0) firstGroupLength = 3;
+        groupedIntegerPart.append(integerPart, 0, firstGroupLength);
+        for (int i = firstGroupLength; i < integerPart.length(); i += 3) {
+            groupedIntegerPart.append("[.,\\s\\u00A0\\u202F]");
+            groupedIntegerPart.append(integerPart, i, i + 3);
+        }
+        String regex = "(?<!\\d)(?:" + integerPart + "|" + groupedIntegerPart + ")" +
+            "[.,]" + decimalPart + "(?!\\d)";
+        return Pattern.compile(regex).matcher(response).find();
+    }
+
     private String getLastMessageReportCardHref() {
         List<WebElement> messages = getDriver().findElements(
             By.cssSelector("#chatMessages .ox-chat-message.assistant"));

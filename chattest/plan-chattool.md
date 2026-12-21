@@ -14,7 +14,7 @@ responderse con la regla contable de la empresa, no con una interpretación del 
 public class Customer {
 
     @ChatTool("Balance of the customer according to the accounts receivable rules of the company")
-    public BigDecimal getBalance() { ... }
+    public BigDecimal calculateBalance() { ... }
 
 }
 
@@ -89,7 +89,7 @@ Se convierte a `String` para el LLM con un formateador propio:
 
 ### 5. Nombre y descripción de la tool
 
-- Nombre: `<Entidad>_<método>`, por ejemplo `Customer_getBalance`. Es válido para OpenAI
+- Nombre: `<Entidad>_<método>`, por ejemplo `Customer_calculateBalance`. Es válido para OpenAI
   (`^[a-zA-Z0-9_-]{1,64}$`). Si hay sobrecarga se añade un sufijo numérico y un `log.warn`.
 - Descripción enviada: `"[Business tool of <Entidad>] " + value`, más una coletilla automática para
   los métodos de instancia: `"Requires the key of a <Entidad>: obtain it from the current record,
@@ -179,10 +179,14 @@ Nueva regla en `ChatServiceImpl.Assistant`, a validar con PromptLab:
 Cambios en el modelo, con reglas **deliberadamente no deducibles** del modelo de datos, para comprobar
 que el LLM usa la tool y no infiere:
 
-- `Customer.getBalance()` (instancia, sin parámetros): la suma de los totales de sus facturas no
-  pagadas. Implementado en la fase 1 con un nuevo campo `Invoice.paid` (`@Hidden`, fuera de vistas y
-  tabs), que el LLM no puede ver ni adivinar; la alternativa "más de 30 días" se descartó porque todos
-  los datos de prueba son antiguos y la regla degeneraría.
+- `Customer.calculateBalance()` (instancia, sin parámetros): la suma de los totales de sus facturas
+  no pagadas más una tarifa interna fija por factura impagada. Implementado en la fase 1 con un nuevo
+  campo `Invoice.paid` (`@Hidden`, fuera de vistas y tabs), que el LLM no puede ver ni adivinar; la
+  alternativa "más de 30 días" se descartó porque todos los datos de prueba son antiguos y la regla
+  degeneraría. La tarifa interna no está guardada en ninguna entidad, así que el resultado no puede
+  deducirse combinando los datos visibles. El método no se llama `getBalance()` porque entonces
+  OpenXava lo interpretaría como una propiedad calculada JavaBean y las tools genéricas podrían
+  exponerlo incluso antes de implementar `@ChatTool`.
 - `Product.getQuantitySold(int year)` (instancia, con parámetro simple): unidades en facturas
   **cobradas** (`paid`), porque la empresa solo reconoce la venta al cobrarla. La regla original
   (todas las facturas) se descartó en la fase 1 porque era deducible sumando los detalles visibles:
@@ -200,9 +204,11 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 `chattest/data`:
 
 - `assertChatToolInstanceMethod()`: en el detalle de Javier Corcobado, "¿cuál es el balance de este
-  cliente?" → 6.353,71 (su factura 2021/2 de 54.450,00 está pagada; la suma de todas sería 60.803,71).
+  cliente?" → 6.391,24 (su factura 2021/2 de 54.450,00 está pagada; queda la de 6.353,71 más 37,53 de
+  tarifa interna; la suma de todas sería 60.803,71).
 - `assertChatToolFollowReferenceFromInvoice()`: en el detalle de la factura 2024/1, "¿cómo va el
-  balance de este cliente?" → 61.710,00 (Carlos Ann; la suma de todas sería 76.968,10).
+  balance de este cliente?" → 61.747,53 (Carlos Ann; 61.710,00 más 37,53 de tarifa interna; la suma
+  de todas sería 76.968,10).
 - `assertChatToolInstanceMethodWithParams()`: unidades de Learn OpenXava by example vendidas en 2025 → 12 (19 en la no cobrada 2025/1 + 12 en la cobrada 2025/3; sumar todo lo visible daría 31).
 - `assertChatToolStatic()`: mejor cliente de 2024 → Luigi Nono (62.920,00 > 61.710,00 de Carlos Ann).
   Se pide un año concreto, no "el año pasado", para que el valor esperado no dependa de la fecha actual.
@@ -212,7 +218,8 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 - `assertChatToolValidationError()`: descuento del 80% → el usuario ve el límite del 50% y la factura
   no cambia. `applyDiscount` es también el método que lanza `ValidationException`.
 - `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
-  balance total de estos clientes?"; después con un filtro explícito distinto del visible.
+  balance total de estos clientes?" → 68.138,77 para los clientes de España; después con un filtro
+  explícito distinto del visible → 23.368,75 para Bélgica.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
   o queda como prueba manual en una app con XavaPro.
 

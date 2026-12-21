@@ -17,6 +17,9 @@ import lombok.*;
 @Tab(properties="number, name, photo, address, city, country") 
 public class Customer {
 	
+	// Not stored in any entity on purpose: chat tests can only pass if the business tool is used
+	private static final BigDecimal COLLECTION_FEE = new BigDecimal("37.53");
+
 	@Id
 	int number;
 	
@@ -41,13 +44,16 @@ public class Customer {
 	@Column(length=50)
 	String location; 
 	
-	@ChatTool("Balance of the customer: sum of the totals of their unpaid invoices. Use it for questions about how much a customer owes or their balance")
-	public BigDecimal getBalance() {
-		BigDecimal result = (BigDecimal) XPersistence.getManager().createQuery(
-			"select sum(i.total) from Invoice i where i.customer.number = :number and i.paid = false")
+	@ChatTool("Official balance of the customer according to the internal accounts receivable rules of the company. Use it for questions about how much a customer owes or their balance")
+	public BigDecimal calculateBalance() {
+		Object[] result = (Object[]) XPersistence.getManager().createQuery(
+			"select sum(i.total), count(i) from Invoice i where i.customer.number = :number and i.paid = false")
 			.setParameter("number", number)
 			.getSingleResult();
-		return result == null?BigDecimal.ZERO:result;
+		BigDecimal invoicesTotal = (BigDecimal) result[0];
+		if (invoicesTotal == null) return BigDecimal.ZERO;
+		long invoiceCount = (Long) result[1];
+		return invoicesTotal.add(COLLECTION_FEE.multiply(new BigDecimal(invoiceCount)));
 	}
 	
 	@ChatTool("Best customer in a date range: the customer with the highest sum of invoice totals between from and to dates. Use it for questions about the best or top customer in a period")
@@ -66,7 +72,7 @@ public class Customer {
 	public static BigDecimal getTotalBalance(Collection<Customer> customers) {
 		BigDecimal result = BigDecimal.ZERO;
 		for (Customer customer: customers) {
-			result = result.add(customer.getBalance());
+			result = result.add(customer.calculateBalance());
 		}
 		return result;
 	}
