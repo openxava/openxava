@@ -13,7 +13,7 @@ import java.lang.annotation.*;
  * Example of instance method:
  * <pre>
  * &nbsp;@ChatTool("Balance of the customer according to the accounts receivable rules of the company")
- * &nbsp;public BigDecimal getBalance() {
+ * &nbsp;public BigDecimal calculateBalance() {
  * &nbsp;    ...
  * &nbsp;}
  * </pre>

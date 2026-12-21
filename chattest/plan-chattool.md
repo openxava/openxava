@@ -255,13 +255,13 @@ siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde a
 - [x] Calcular a mano los valores esperados sobre los datos de prueba.
 - [x] `testChatTool()` con todos los `assertXXX()` de §10, incluido el de lista actual. Todos en rojo.
 
-### Fase 2: registro y ejecución
-- [ ] `ChatToolsRegistry`: descubrimiento, validación de firmas, `log.warn` en los casos no soportados,
+### Fase 2: registro y ejecución — COMPLETADA
+- [x] `ChatToolsRegistry`: descubrimiento, validación de firmas, `log.warn` en los casos no soportados,
       construcción de `ToolSpecification` (nombre, descripción, schema de parámetros).
-- [ ] Convertidores de parámetros (§3, salvo `Collection<Entidad>`).
-- [ ] Carga de la instancia por `key`, invocación y desenvolvimiento de excepciones.
-- [ ] Formateador de resultados (§4).
-- [ ] Transacciones según `modifiesData` (§6.6).
+- [x] Convertidores de parámetros (§3, salvo `Collection<Entidad>`).
+- [x] Carga de la instancia por `key`, invocación y desenvolvimiento de excepciones.
+- [x] Formateador de resultados (§4).
+- [x] Transacciones según `modifiesData` (§6.6).
 - Sin integración en el chat todavía: `testChatTool()` sigue en rojo.
 
 ### Fase 3: integración en el chat
