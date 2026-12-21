@@ -11,6 +11,7 @@ import org.apache.commons.logging.*;
 import org.openxava.annotations.*;
 import org.openxava.component.parse.*;
 import org.openxava.hotswap.*;
+import org.openxava.model.meta.*;
 
 import dev.langchain4j.agent.tool.*;
 import dev.langchain4j.model.chat.request.json.*;
@@ -142,10 +143,7 @@ public class ChatToolsRegistry {
 		if (!Modifier.isStatic(method.getModifiers())) {
 			description += " Requires the key of a " + entityClass.getSimpleName() +
 				": obtain it from the current record, from a reference in getEntityDetails or with findEntitiesByCondition.";
-			parameters.addProperty("key", JsonObjectSchema.builder()
-				.description("The " + entityClass.getSimpleName() + " key as a JSON object, exactly the hiddenKey field value, e.g. {\"number\": 10}")
-				.additionalProperties(true)
-				.build());
+			parameters.addProperty("key", createKeySchema(entityClass.getSimpleName()));
 			required.add("key");
 		}
 		Parameter[] methodParameters = method.getParameters();
@@ -187,6 +185,38 @@ public class ChatToolsRegistry {
 		if (String.class.equals(type)) return JsonStringSchema.builder().build();
 		if (boolean.class.equals(type) || Boolean.class.equals(type)) return JsonBooleanSchema.builder().build();
 		if (isIntegerType(type)) return JsonIntegerSchema.builder().build();
+		return JsonNumberSchema.builder().build();
+	}
+	
+	private static JsonSchemaElement createKeySchema(String modelName) {
+		JsonObjectSchema.Builder schema = JsonObjectSchema.builder()
+			.description("The " + modelName + " key as a JSON object, exactly the hiddenKey field value, e.g. {\"number\": 10}")
+			.additionalProperties(false);
+		try {
+			MetaModel metaModel = MetaModel.get(modelName);
+			for (MetaProperty property: metaModel.getMetaPropertiesKey()) {
+				schema.addProperty(property.getName(), createScalarSchema(property.getType()));
+			}
+			for (MetaReference reference: metaModel.getMetaReferencesKey()) {
+				schema.addProperty(reference.getName(), createKeySchema(reference.getReferencedModelName()));
+			}
+		}
+		catch (Exception ex) {
+			log.warn("Could not build key schema for " + modelName + ": " + ex.getMessage());
+			schema.additionalProperties(true);
+		}
+		return schema.build();
+	}
+	
+	private static JsonSchemaElement createScalarSchema(Class<?> type) {
+		if (String.class.equals(type)) return JsonStringSchema.builder().build();
+		if (boolean.class.equals(type) || Boolean.class.equals(type)) return JsonBooleanSchema.builder().build();
+		if (isIntegerType(type)) return JsonIntegerSchema.builder().build();
+		if (LocalDate.class.equals(type) || java.util.Date.class.isAssignableFrom(type)) {
+			return JsonStringSchema.builder().description("Date in ISO format yyyy-MM-dd").build();
+		}
+		if (LocalDateTime.class.equals(type)) return JsonStringSchema.builder().build();
+		if (type.isEnum()) return JsonStringSchema.builder().build();
 		return JsonNumberSchema.builder().build();
 	}
 	
