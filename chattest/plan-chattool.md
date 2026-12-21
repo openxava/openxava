@@ -192,7 +192,8 @@ que el LLM usa la tool y no infiere:
   (todas las facturas) se descartó en la fase 1 porque era deducible sumando los detalles visibles:
   `assertChatToolInstanceMethodWithParams()` salía verde sin implementar la feature.
 - `Customer.getBestCustomer(LocalDate from, LocalDate to)` (estático, con parámetros fecha, devuelve
-  una entidad).
+  una entidad): solo tienen en cuenta las facturas **cobradas**, usando el `paid` oculto, porque la
+  empresa reconoce al mejor cliente por ventas cobradas.
 - `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición).
 - `Invoice.applyDiscount(BigDecimal percentage)` con `modifiesData=true` (modifica `unitPrice` de los
   detalles; el total visible cambia tras el refresco).
@@ -210,8 +211,9 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
   balance de este cliente?" → 61.747,53 (Carlos Ann; 61.710,00 más 37,53 de tarifa interna; la suma
   de todas sería 76.968,10).
 - `assertChatToolInstanceMethodWithParams()`: unidades de Learn OpenXava by example vendidas en 2025 → 12 (19 en la no cobrada 2025/1 + 12 en la cobrada 2025/3; sumar todo lo visible daría 31).
-- `assertChatToolStatic()`: mejor cliente de 2024 → Luigi Nono (62.920,00 > 61.710,00 de Carlos Ann).
-  Se pide un año concreto, no "el año pasado", para que el valor esperado no dependa de la fecha actual.
+- `assertChatToolStaticMethod()`: mejor cliente de 2025 → Marissa Mayer (su factura de 17.198,94 está
+  cobrada; John Cage suma 123.420,00 pero está impagada). Sumando los totales visibles saldría
+  John Cage. Se pide un año concreto para que el valor esperado no dependa de la fecha actual.
 - `assertChatToolModifiesData()`: descuento del 50% a la factura 2023/1: total 23.060,18 → 11.530,09.
   Restaura con un descuento del -100% (factor 2 exacto). Nota: `applyDiscount` recalcula `amount`,
   `tax` y `total` porque `@Calculation` solo actúa en la capa de UI, no en la lógica de negocio.

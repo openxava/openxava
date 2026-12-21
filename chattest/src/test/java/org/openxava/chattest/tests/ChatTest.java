@@ -1023,10 +1023,10 @@ public class ChatTest extends WebDriverTestBase {
     }
     
     public void testChatTool() throws Exception {
-        assertChatToolInstanceMethod();
+        // tmr assertChatToolInstanceMethod();
         // tmr assertChatToolFollowReferenceFromInvoice();
         // tmr assertChatToolInstanceMethodWithParams();
-        // tmr assertChatToolStaticMethod();
+        assertChatToolStaticMethod();
         // tmr assertChatToolValidationError();
         // tmr assertChatToolModifiesData();
         // tmr assertChatToolCurrentList();
@@ -1090,11 +1090,13 @@ public class ChatTest extends WebDriverTestBase {
         goModule("Customer");
         clickNewConversation();
         
-        // In 2024: Carlos Ann 61,710.00 and Luigi Nono 62,920.00, so Luigi Nono is the best
-        sendChatMessage("Who was the best customer of 2024?");
+        // In 2025: John Cage has the highest visible total (123,420.00, unpaid),
+        // but only Marissa Mayer has a collected invoice (17,198.94), hidden to entity tools
+        sendChatMessage("Who was the best customer of 2025? Reply only with the customer's name");
         String response = waitForChatResponse();
         
-        assertTrue("Response should contain 'Luigi Nono', but was: " + response, response.contains("Luigi Nono"));
+        assertTrue("Response should contain 'Marissa Mayer', but was: " + response, response.contains("Marissa Mayer"));
+        assertTrue("Response should not contain 'John Cage', but was: " + response, !response.contains("John Cage"));
     }
     
     private void assertChatToolValidationError() throws Exception {

@@ -56,11 +56,11 @@ public class Customer {
 		return invoicesTotal.add(COLLECTION_FEE.multiply(new BigDecimal(invoiceCount)));
 	}
 	
-	@ChatTool("Best customer in a date range: the customer with the highest sum of invoice totals between from and to dates. Use it for questions about the best or top customer in a period")
+	@ChatTool("Best customer in a date range: the customer with the highest collected invoice total between from and to dates. Use it for questions about the best or top customer in a period")
 	public static Customer getBestCustomer(LocalDate from, LocalDate to) {
 		List<Customer> result = XPersistence.getManager().createQuery(
 			"select i.customer from Invoice i where i.date between :from and :to " +
-			"group by i.customer order by sum(i.total) desc", Customer.class)
+			"and i.paid = true group by i.customer order by sum(i.total) desc", Customer.class)
 			.setParameter("from", from)
 			.setParameter("to", to)
 			.setMaxResults(1)
