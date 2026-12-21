@@ -1023,13 +1023,13 @@ public class ChatTest extends WebDriverTestBase {
     }
     
     public void testChatTool() throws Exception {
-        // tmr assertChatToolInstanceMethod();
-        // tmr assertChatToolFollowReferenceFromInvoice();
-        // tmr assertChatToolInstanceMethodWithParams();
+        assertChatToolInstanceMethod();
+        assertChatToolFollowReferenceFromInvoice();
+        assertChatToolInstanceMethodWithParams();
         assertChatToolStaticMethod();
-        // tmr assertChatToolValidationError();
-        // tmr assertChatToolModifiesData();
-        // tmr assertChatToolCurrentList();
+        assertChatToolValidationError();
+        assertChatToolModifiesData();
+        assertChatToolCurrentList();
     }
     
     private void assertChatToolInstanceMethod() throws Exception {
