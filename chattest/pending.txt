@@ -1,5 +1,6 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
+- TMR ME QUEDÉ POR AQUÍ: testChatTool() SALIÓ VERDE POR PRIMERA VEZ
 - Probar a mano que cuando desactivamos la modificación en xava.properties
     las tools con modifiesData=true no funcionan,

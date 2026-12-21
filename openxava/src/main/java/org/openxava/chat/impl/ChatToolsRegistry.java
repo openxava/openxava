@@ -142,7 +142,9 @@ public class ChatToolsRegistry {
 		List<String> required = new ArrayList<>();
 		if (!Modifier.isStatic(method.getModifiers())) {
 			description += " Requires the key of a " + entityClass.getSimpleName() +
-				": obtain it from the current record, from a reference in getEntityDetails or with findEntitiesByCondition.";
+				": NEVER invent or guess it. If the user refers to the current record, first call getCurrentDisplayedEntity; " +
+				"if it returns another entity (e.g. an Invoice), call getEntityDetails on it and use the key inside the " +
+				entityClass.getSimpleName() + " reference. Otherwise use findEntitiesByCondition.";
 			parameters.addProperty("key", createKeySchema(entityClass.getSimpleName()));
 			required.add("key");
 		}
