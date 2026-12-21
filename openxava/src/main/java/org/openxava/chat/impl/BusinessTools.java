@@ -15,6 +15,7 @@ import org.openxava.controller.*;
 import org.openxava.jpa.*;
 import org.openxava.model.*;
 import org.openxava.model.meta.*;
+import org.openxava.util.*;
 import org.openxava.view.*;
 
 import dev.langchain4j.agent.tool.*;
@@ -37,12 +38,16 @@ public class BusinessTools extends BaseEntityTools {
 	}
 	
 	/**
-	 * Returns the business tools specifications and their executors.
-	 * Session-level filtering is added in the chat integration phase.
+	 * Returns the business tools specifications and their executors, filtered
+	 * by the entities available to the user and by chatModifyDataAvailable.
 	 */
 	public Map<ToolSpecification, ToolExecutor> getTools() {
+		Set<String> availableEntities = getAvailableEntityNames();
+		boolean modifyDataAvailable = XavaPreferences.getInstance().isChatModifyDataAvailable();
 		Map<ToolSpecification, ToolExecutor> result = new LinkedHashMap<>();
 		for (ChatToolsRegistry.ChatToolMethod tool: ChatToolsRegistry.getTools()) {
+			if (!availableEntities.isEmpty() && !availableEntities.contains(tool.getEntityName())) continue;
+			if (tool.modifiesData() && !modifyDataAvailable) continue;
 			result.put(tool.getSpecification(), (request, memoryId) -> execute(tool, request));
 		}
 		return result;

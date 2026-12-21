@@ -56,6 +56,7 @@ public class ChatServiceImpl implements IChatService {
 	private static Map<String, EntityTools> entityToolsMap = Collections.synchronizedMap(new HashMap<>());
 	private static Map<String, EntityModifyTools> entityModifyToolsMap = Collections.synchronizedMap(new HashMap<>());
 	private static Map<String, EntityCreateTools> entityCreateToolsMap = Collections.synchronizedMap(new HashMap<>());
+	private static Map<String, BusinessTools> businessToolsMap = Collections.synchronizedMap(new HashMap<>());
 	private static final Parser markdownParser = Parser.builder().build();
 	private static final HtmlRenderer htmlRenderer = HtmlRenderer.builder().build();
 	
@@ -102,10 +103,14 @@ public class ChatServiceImpl implements IChatService {
 				EntityTools entityTools = new EntityTools(moduleContext, httpSession, application);
 				entityToolsMap.put(sessionId, entityTools);
 				
+				BusinessTools businessTools = new BusinessTools(moduleContext, httpSession, application);
+				businessToolsMap.put(sessionId, businessTools);
+				
 				var aiServicesBuilder = AiServices.builder(Assistant.class)
 					.chatModel(model)
 					.chatMemory(chatMemory)
-					.tools(entityTools);
+					.tools(entityTools)
+					.tools(businessTools.getTools());
 				
 				// Only add modification tools if enabled
 				if (XavaPreferences.getInstance().isChatModifyDataAvailable()) {
@@ -138,6 +143,11 @@ public class ChatServiceImpl implements IChatService {
 			EntityCreateTools entityCreateTools = entityCreateToolsMap.get(sessionId);
 			if (entityCreateTools != null) {
 				entityCreateTools.setSession(httpSession);
+			}
+			
+			BusinessTools businessTools = businessToolsMap.get(sessionId);
+			if (businessTools != null) {
+				businessTools.setSession(httpSession);
 			}
 			
 			// Call the assistant
@@ -189,6 +199,7 @@ public class ChatServiceImpl implements IChatService {
 		entityToolsMap.remove(sessionId);
 		entityModifyToolsMap.remove(sessionId);
 		entityCreateToolsMap.remove(sessionId);
+		businessToolsMap.remove(sessionId);
 	}
 	
 	@Override
@@ -212,6 +223,10 @@ public class ChatServiceImpl implements IChatService {
 		EntityCreateTools entityCreateTools = entityCreateToolsMap.get(sessionId);
 		if (entityCreateTools != null) {
 			result = entityCreateTools.consumeRefreshUINeeded() || result;
+		}
+		BusinessTools businessTools = businessToolsMap.get(sessionId);
+		if (businessTools != null) {
+			result = businessTools.consumeRefreshUINeeded() || result;
 		}
 		return result;
 	}

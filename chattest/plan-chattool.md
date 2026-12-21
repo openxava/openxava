@@ -264,8 +264,8 @@ siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde a
 - [x] Transacciones según `modifiesData` (§6.6).
 - Sin integración en el chat todavía: `testChatTool()` sigue en rojo.
 
-### Fase 3: integración en el chat
-- [ ] `BusinessTools` por sesión en `ChatServiceImpl`: filtro por permisos y por
+### Fase 3: integración en el chat — COMPLETADA
+- [x] `BusinessTools` por sesión en `ChatServiceImpl`: filtro por permisos y por
       `chatModifyDataAvailable`, `setSession`, `clearMemory`, `consumeRefreshUINeeded`.
 - Verdes, al menos en algunas pasadas: todos los `assertXXX()` salvo `assertChatToolCurrentList()`.
 
