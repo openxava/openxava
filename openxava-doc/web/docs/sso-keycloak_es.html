@@ -96,8 +96,8 @@
 
     <h3 id="create-realm">Crear un realm</h3>
     <p>En Keycloak, las aplicaciones y los usuarios se agrupan en realms. Pulsa en
-      el combo del realm en la esquina superior izquierda y después en <em>Create
-      realm</em>:</p>
+      el combo del realm en la esquina superior izquierda y después en <em>Crear
+      Realm</em>:</p>
     <img src="files/keycloak-create-realm_es.png">
     <p>Teclea un nombre para tu realm, por ejemplo <em>mycompany</em>:</p>
     <img src="files/keycloak-create-realm-dialog_es.png">
@@ -105,32 +105,32 @@
     <h3 id="add-application">Añadir la aplicación (cliente) en Keycloak</h3>
     <p>Supongamos que tenemos una aplicación XavaPro llamada <em>invoicing</em> y
       queremos registrarla en Keycloak. En el menú de la izquierda, pulsa en
-      <em>Clients</em> y después en <em>Create client</em>. En la página
-      <em>General settings</em>, escoge <em>OpenID Connect</em> como tipo de
-      cliente e introduce "invoicing" en el campo <em>Client ID</em>:</p>
+      <em>Clientes</em> y después en <em>Crear cliente</em>. En la página
+      <em>Configuraciones generales</em>, escoge <em>OpenID Connect</em> como tipo de
+      cliente e introduce "invoicing" en el campo <em>ID de cliente</em>:</p>
     <img src="files/keycloak-create-client-general_es.png">
-    <p>En la página <em>Capability config</em>, asegúrate de que <em>Client
-      authentication</em> está habilitado y de que <em>Standard flow</em> está
-      marcado:</p>
+    <p>En la página <em>Configuración de capacidades</em>, asegúrate de que
+      <em>Autenticación del cliente</em> está habilitado y de que <em>Flujo
+      estándar</em> está marcado:</p>
     <img src="files/keycloak-create-client-capability_es.png">
-    <p>En la página <em>Login settings</em>, introduce la siguiente URI de
-      redirección en <em>Valid redirect URIs</em>:
+    <p>En la página <em>Configuraciones de inicio de sesión</em>, introduce la
+      siguiente URI de redirección en <em>URIs de redirección válidos</em>:
       <em>http://localhost:8080/invoicing/sso/keycloak/redirect</em>
       y guarda el cliente:</p>
     <img src="files/keycloak-create-client-redirect-uri_es.png">
 
     <h3 id="copy-secret">Copiar el secreto del cliente</h3>
-    <p>Una vez creado el cliente, ábrelo y ve a la pestaña <em>Credentials</em>. Ahí
-      encontrarás el <em>Client Secret</em>. Cópialo para usarlo en los pasos
+    <p>Una vez creado el cliente, ábrelo y ve a la pestaña <em>Credenciales</em>.
+      Ahí encontrarás el <em>Secreto del cliente</em>. Cópialo para usarlo en los pasos
       siguientes. Necesitarás esta clave después en tu configuración SSO de
       XavaPro.</p>
     <img src="files/keycloak-client-secret_es.png">
 
     <h3 id="create-users">Crear usuarios en Keycloak</h3>
     <p>Los usuarios que entrarán en tu aplicación tienen que existir en el realm de
-      Keycloak. En el menú de la izquierda, pulsa en <em>Users</em> y después en
-      <em>Create new user</em> para añadirlos. Recuerda establecer una contraseña
-      para cada usuario en la pestaña <em>Credentials</em> del usuario. Si tu
+      Keycloak. En el menú de la izquierda, pulsa en <em>Usuarios</em> y después en
+      <em>Agregar usuario</em> para añadirlos. Recuerda establecer una contraseña
+      para cada usuario en la pestaña <em>Credenciales</em> del usuario. Si tu
       aplicación usa el correo electrónico como nombre de usuario, rellena el correo
       electrónico de los usuarios.</p>
 
