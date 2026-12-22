@@ -14,5 +14,6 @@ Pending @ChatTool (for Humans): TMR
             at org.openxava.chattest.tests.ChatTest.assertCreateMissingRequired(ChatTest.java:581)
             at org.openxava.chattest.tests.ChatTest.testCreateData(ChatTest.java:437)
 
+- Mezclar desde master.
 - Probar los prompts a mano en castellano.
 - FASE 6.
