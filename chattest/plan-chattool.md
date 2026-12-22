@@ -229,6 +229,9 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 - `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
   balance total de estos clientes?" → 68.151,18 para los clientes de España (68.138,77 + 12,41);
   después con un filtro explícito distinto del visible → 23.381,16 para Bélgica (23.368,75 + 12,41).
+- `assertChatToolRewordedQuestionAndRecordChange()` (fase 4): con una redacción alejada de la
+  descripción, el balance de Javier Corcobado → 6.391,24; después, sin conversación nueva, en el
+  detalle de Wim Mertens → 23.368,75.
 - `assertChatToolEntityParameter()`: en el detalle de XavaPro Enterprise, puntos de fidelidad de Bill
   Gates → 1.628 (44 unidades cobradas en la factura 2022/2 por 37). Puede salir verde sin cambios, si
   el LLM acierta la clave a pesar del schema genérico.
@@ -283,7 +286,7 @@ Orden de ejecución: la fase 5 va antes que la 4. Se conserva la numeración ori
   `assertChatToolCurrentList()`, aunque `getTotalBalance()` no se publica: el test no detecta la
   ausencia de la fase 5 y hay que endurecerlo.
 
-### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — HECHA
+### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — PENDIENTE DE VALIDACIÓN
 Utilidad: reglas sobre el conjunto que no son una suma, y listas grandes, donde una llamada por
 registro es lenta, cara y propensa a errores.
 
@@ -299,18 +302,20 @@ Después, la implementación:
       `EntityTools.createListTab()`, que `BusinessTools` reutiliza.
 - [x] Convertidor `Collection<Entidad>`/`List<Entidad>`: el LLM recibe un string `<parámetro>Condition`
       (p. ej. `customersCondition`).
-- [ ] Validación con PromptLab ("estos clientes" frente a filtro explícito).
+- [ ] Validación: "estos clientes" frente a filtro explícito, cubierta por
+      `assertChatToolCurrentList()`; falta que `testChatTool()` salga verde un par de veces más.
 - Verde: `testChatTool()` completo, con los tests endurecidos.
 
 ### Fase 4: system prompt — CONDICIONAL, después de la fase 5
 Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede empeorar otros casos.
-- [ ] Probar con PromptLab **sin** la regla, 10 pasadas por escenario:
-      - Redacción alejada de la descripción: "¿Cuánto nos debe este cliente?".
-      - Descripciones `@ChatTool` pobres, como las que escribirán algunos desarrolladores.
-      - Cambio de registro sin abrir una conversación nueva.
-- [ ] Si algún escenario falla: convertirlo en un `assertXXX()` de `testChatTool()`, añadir la regla y
-      comprobar 10/10 sin regresión en los escenarios existentes (filtros, informes, pronombres).
-- [ ] Si todos dan 10/10: descartar la regla y cerrar la fase, anotando aquí el resultado.
+- [x] `assertChatToolRewordedQuestionAndRecordChange()`: redacción alejada de la descripción y
+      cambio de registro sin abrir una conversación nueva.
+- [ ] Ejecutar `testChatTool()` varias veces **sin** la regla.
+- [ ] Prueba puntual con descripciones `@ChatTool` pobres, como las que escribirán algunos
+      desarrolladores, restaurándolas después.
+- [ ] Si algo falla: añadir la regla y comprobar que pasa, sin regresión en filtros, informes y
+      pronombres.
+- [ ] Si todo sale verde: descartar la regla y cerrar la fase, anotando aquí el resultado.
 
 ### Fase 6: documentación y cierre
 - [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool

@@ -1025,6 +1025,7 @@ public class ChatTest extends WebDriverTestBase {
     public void testChatTool() throws Exception {
         assertChatToolInstanceMethod();
         assertChatToolFollowReferenceFromInvoice();
+        assertChatToolRewordedQuestionAndRecordChange();
         assertChatToolInstanceMethodWithParams();
         assertChatToolStaticMethod();
         assertChatToolValidationError();
@@ -1065,6 +1066,33 @@ public class ChatTest extends WebDriverTestBase {
         String response = waitForChatResponse();
         
         assertResponseContainsAmount(response, "61747.53", "balance");
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolRewordedQuestionAndRecordChange() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // Wording far from the @ChatTool description
+        execute("List.viewDetail", "row=1");
+        assertValue("name", "Javier Corcobado");
+        
+        sendChatMessage("What is our outstanding exposure with this customer?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "6391.24", "balance");
+        
+        // Another record in the same conversation
+        // Wim Mertens: invoice 2021/1 (23,331.22) unpaid, plus the internal fee of 37.53: 23,368.75
+        execute("Mode.list");
+        execute("List.viewDetail", "row=0");
+        assertValue("name", "Wim Mertens");
+        
+        sendChatMessage("And with this one?");
+        response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "23368.75", "balance");
         
         execute("Mode.list");
     }
