@@ -60,7 +60,7 @@
       automáticamente al nuevo usuario. La contraseña de estos usuarios la gestiona
       Keycloak, así que no pueden cambiarla desde XavaPro.</p>
     <p>Si ya existe un usuario XavaPro con el mismo nombre, se deniega el acceso a no
-      ser que el administrador haya marcado <em>Autentificar con Keycloak</em> en
+      ser que el administrador haya activado <em>Autentificar con Keycloak</em> en
       ese usuario:</p>
     <img src="files/user-authenticate-with-keycloak_es.png" alt="Detalle de usuario de XavaPro con el interruptor Autentificar con Keycloak activado">
     <p>En ese caso, la identidad de Keycloak se vincula al usuario en el primer
@@ -121,9 +121,8 @@
 
     <h3 id="copy-secret">Copiar el secreto del cliente</h3>
     <p>Una vez creado el cliente, ábrelo y ve a la pestaña <em>Credenciales</em>.
-      Ahí encontrarás el <em>Secreto del cliente</em>. Cópialo para usarlo en los pasos
-      siguientes. Necesitarás esta clave después en tu configuración SSO de
-      XavaPro.</p>
+      Ahí encontrarás el <em>Secreto del cliente</em>. Cópialo, lo necesitarás después
+      en tu configuración SSO de XavaPro.</p>
     <img src="files/keycloak-client-secret_es.png" alt="Pestaña Credenciales del cliente en Keycloak mostrando el secreto del cliente">
 
     <h3 id="create-users">Crear usuarios en Keycloak</h3>
