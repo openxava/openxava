@@ -103,7 +103,7 @@ public class ChatServiceImpl implements IChatService {
 				EntityTools entityTools = new EntityTools(moduleContext, httpSession, application);
 				entityToolsMap.put(sessionId, entityTools);
 				
-				BusinessTools businessTools = new BusinessTools(moduleContext, httpSession, application);
+				BusinessTools businessTools = new BusinessTools(moduleContext, httpSession, application, entityTools);
 				businessToolsMap.put(sessionId, businessTools);
 				
 				var aiServicesBuilder = AiServices.builder(Assistant.class)

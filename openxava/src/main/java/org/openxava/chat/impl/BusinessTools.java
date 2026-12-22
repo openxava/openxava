@@ -15,6 +15,7 @@ import org.openxava.controller.*;
 import org.openxava.jpa.*;
 import org.openxava.model.*;
 import org.openxava.model.meta.*;
+import org.openxava.tab.*;
 import org.openxava.util.*;
 import org.openxava.view.*;
 
@@ -31,10 +32,13 @@ import dev.langchain4j.service.tool.*;
 public class BusinessTools extends BaseEntityTools {
 	
 	private static final int MAX_ENTITY_RESULTS = 600;
+	private static final int LOAD_BLOCK_SIZE = 500;
 	private static Log log = LogFactory.getLog(BusinessTools.class);
+	private final EntityTools entityTools;
 	
-	public BusinessTools(ModuleContext context, HttpSession session, String application) {
+	public BusinessTools(ModuleContext context, HttpSession session, String application, EntityTools entityTools) {
 		super(context, session, application);
+		this.entityTools = entityTools;
 	}
 	
 	/**
@@ -108,11 +112,14 @@ public class BusinessTools extends BaseEntityTools {
 		Parameter[] parameters = tool.getMethod().getParameters();
 		Object[] result = new Object[parameters.length];
 		for (int i = 0; i < parameters.length; i++) {
-			String name = parameterName(parameters[i], i);
+			String name = ChatToolsRegistry.argumentName(parameters[i], i);
 			if (!arguments.has(name)) {
 				throw new IllegalArgumentException("Missing required argument '" + name + "'");
 			}
-			result[i] = convertArgument(parameters[i].getType(), arguments.get(name), name);
+			Class<?> elementClass = ChatToolsRegistry.getCollectionElementClass(parameters[i]);
+			result[i] = elementClass == null?
+				convertArgument(parameters[i].getType(), arguments.get(name), name):
+				loadEntities(elementClass, arguments.optString(name, ""));
 		}
 		return result;
 	}
@@ -141,6 +148,48 @@ public class BusinessTools extends BaseEntityTools {
 			return entity;
 		}
 		throw new IllegalArgumentException("Argument '" + name + "' has unsupported type " + type.getName());
+	}
+	
+	/**
+	 * All the entities for the condition, with no limit: they go to the Java
+	 * method, not to the LLM.
+	 */
+	private List<Object> loadEntities(Class<?> entityClass, String condition) throws Exception {
+		String entityName = entityClass.getSimpleName();
+		checkEntityAvailable(entityName);
+		Tab tab = entityTools.createListTab(entityName, condition, "execute the business tool");
+		if (!Is.emptyString(tab.getGroupBy())) {
+			throw new IllegalStateException("The list is grouped, use a condition to select the records");
+		}
+		if (tab.getTableModel().getTotalSize() < 0) {
+			throw new IllegalArgumentException("Invalid condition: " + condition + ". Check that the property names exist and that the values match the property types");
+		}
+		Map<String, Object>[] keys = tab.getAllKeys();
+		MetaModel metaModel = MetaModel.get(entityName);
+		Collection<String> keyNames = metaModel.getAllKeyPropertiesNames();
+		String keyName = keyNames.size() == 1?keyNames.iterator().next():null;
+		if (keyName == null || keyName.contains(".")) {
+			List<Object> result = new ArrayList<>();
+			for (Map<String, Object> key: keys) result.add(MapFacade.findEntity(entityName, key));
+			return result;
+		}
+		List<Object> ids = new ArrayList<>();
+		for (Map<String, Object> key: keys) ids.add(key.get(keyName));
+		Map<Object, Object> entitiesById = new HashMap<>();
+		for (int i = 0; i < ids.size(); i += LOAD_BLOCK_SIZE) {
+			List<?> block = XPersistence.getManager()
+				.createQuery("from " + entityName + " e where e." + keyName + " in :ids")
+				.setParameter("ids", ids.subList(i, Math.min(i + LOAD_BLOCK_SIZE, ids.size())))
+				.getResultList();
+			for (Object entity: block) entitiesById.put(metaModel.toKeyMap(entity).get(keyName), entity);
+		}
+		List<Object> result = new ArrayList<>();
+		for (Object id: ids) {
+			Object entity = entitiesById.get(id);
+			if (entity == null) throw new IllegalStateException("No " + entityName + " found with " + keyName + " " + id);
+			result.add(entity);
+		}
+		return result;
 	}
 	
 	private Boolean convertBoolean(Object value, String name) {

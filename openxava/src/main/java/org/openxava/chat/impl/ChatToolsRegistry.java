@@ -115,7 +115,7 @@ public class ChatToolsRegistry {
 			if (instanceMethod && "key".equals(parameterName(parameter, i))) {
 				return "parameter name 'key' is reserved for the entity key";
 			}
-			if (!isSupportedParameter(parameter.getType())) {
+			if (!isSupportedParameter(parameter.getType()) && getCollectionElementClass(parameter) == null) {
 				return "parameter " + parameterName(parameter, i) + " has unsupported type " + parameter.getParameterizedType().getTypeName();
 			}
 		}
@@ -135,6 +135,27 @@ public class ChatToolsRegistry {
 		return false;
 	}
 	
+	/**
+	 * The entity class of a Collection or List of entities parameter, or null
+	 * if the parameter is not of this kind.
+	 */
+	static Class<?> getCollectionElementClass(Parameter parameter) {
+		if (!Collection.class.equals(parameter.getType()) && !List.class.equals(parameter.getType())) return null;
+		if (!(parameter.getParameterizedType() instanceof ParameterizedType)) return null;
+		Type elementType = ((ParameterizedType) parameter.getParameterizedType()).getActualTypeArguments()[0];
+		if (!(elementType instanceof Class)) return null;
+		Class<?> elementClass = (Class<?>) elementType;
+		return elementClass.isAnnotationPresent(Entity.class)?elementClass:null;
+	}
+	
+	/**
+	 * The name of the argument the LLM has to send for the parameter.
+	 */
+	static String argumentName(Parameter parameter, int index) {
+		String name = parameterName(parameter, index);
+		return getCollectionElementClass(parameter) == null?name:name + "Condition";
+	}
+	
 	private static ToolSpecification createSpecification(Class<?> entityClass, Method method, String name) {
 		ChatTool annotation = method.getAnnotation(ChatTool.class);
 		String description = "[Business tool of " + entityClass.getSimpleName() + "] " + annotation.value();
@@ -151,8 +172,8 @@ public class ChatToolsRegistry {
 		Parameter[] methodParameters = method.getParameters();
 		for (int i = 0; i < methodParameters.length; i++) {
 			Parameter parameter = methodParameters[i];
-			parameters.addProperty(parameterName(parameter, i), createParameterSchema(parameter));
-			required.add(parameterName(parameter, i));
+			parameters.addProperty(argumentName(parameter, i), createParameterSchema(parameter));
+			required.add(argumentName(parameter, i));
 		}
 		parameters.required(required);
 		return ToolSpecification.builder()
@@ -169,10 +190,13 @@ public class ChatToolsRegistry {
 			for (Object constant: type.getEnumConstants()) values.add(((Enum<?>) constant).name());
 			return JsonEnumSchema.builder().enumValues(values).build();
 		}
-		if (type.isAnnotationPresent(Entity.class)) {
-			return JsonObjectSchema.builder()
-				.description("The " + type.getSimpleName() + " key as a JSON object, exactly the hiddenKey field value")
-				.additionalProperties(true)
+		if (type.isAnnotationPresent(Entity.class)) return createKeySchema(type.getSimpleName());
+		Class<?> elementClass = getCollectionElementClass(parameter);
+		if (elementClass != null) {
+			return JsonStringSchema.builder()
+				.description("SQL-style condition with ${property} as in findEntitiesByCondition to select the " +
+					elementClass.getSimpleName() + " records. Empty string for the list as the user sees it in the current module, " +
+					"or all records otherwise")
 				.build();
 		}
 		if (LocalDate.class.equals(type)) {

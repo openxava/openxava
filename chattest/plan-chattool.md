@@ -283,7 +283,7 @@ Orden de ejecución: la fase 5 va antes que la 4. Se conserva la numeración ori
   `assertChatToolCurrentList()`, aunque `getTotalBalance()` no se publica: el test no detecta la
   ausencia de la fase 5 y hay que endurecerlo.
 
-### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — SIGUIENTE
+### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — HECHA
 Utilidad: reglas sobre el conjunto que no son una suma, y listas grandes, donde una llamada por
 registro es lenta, cara y propensa a errores.
 
@@ -294,10 +294,11 @@ Primero, los tests:
       `testChatTool()`.
 
 Después, la implementación:
-- [ ] Usar `createKeySchema()` para los parámetros de tipo entidad en `ChatToolsRegistry`. Hoy usan un
-      objeto genérico sin propiedades, el mismo schema que hacía que el LLM enviara `{"key":{}}`.
-- [ ] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común.
-- [ ] Convertidor `Collection<Entidad>` con el parámetro `condition`.
+- [x] Usar `createKeySchema()` para los parámetros de tipo entidad en `ChatToolsRegistry`.
+- [x] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común:
+      `EntityTools.createListTab()`, que `BusinessTools` reutiliza.
+- [x] Convertidor `Collection<Entidad>`/`List<Entidad>`: el LLM recibe un string `<parámetro>Condition`
+      (p. ej. `customersCondition`).
 - [ ] Validación con PromptLab ("estos clientes" frente a filtro explícito).
 - Verde: `testChatTool()` completo, con los tests endurecidos.
 
