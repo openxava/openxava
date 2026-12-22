@@ -167,8 +167,8 @@ desde la base de datos y **descarta cambios sin grabar** de la vista, por eso so
 
 ### 9. System prompt
 
-Regla **candidata** en `ChatServiceImpl.Assistant`. Solo se añade si el experimento de la fase 4
-demuestra que hace falta; la parte de obtener la clave ya está en la descripción de las tools (§5):
+Regla **descartada**: el experimento de la fase 4 demostró que no hace falta; la parte de obtener la
+clave ya está en la descripción de las tools (§5). Se conserva como referencia:
 
 > 8. Tools named `Entity_method` are business tools provided by the application, encoding the official
 > business rules. When a business tool answers the question (balances, stocks, totals, etc.), ALWAYS
@@ -286,7 +286,7 @@ Orden de ejecución: la fase 5 va antes que la 4. Se conserva la numeración ori
   `assertChatToolCurrentList()`, aunque `getTotalBalance()` no se publica: el test no detecta la
   ausencia de la fase 5 y hay que endurecerlo.
 
-### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — PENDIENTE DE VALIDACIÓN
+### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — HECHA
 Utilidad: reglas sobre el conjunto que no son una suma, y listas grandes, donde una llamada por
 registro es lenta, cara y propensa a errores.
 
@@ -302,20 +302,18 @@ Después, la implementación:
       `EntityTools.createListTab()`, que `BusinessTools` reutiliza.
 - [x] Convertidor `Collection<Entidad>`/`List<Entidad>`: el LLM recibe un string `<parámetro>Condition`
       (p. ej. `customersCondition`).
-- [ ] Validación: "estos clientes" frente a filtro explícito, cubierta por
-      `assertChatToolCurrentList()`; falta que `testChatTool()` salga verde un par de veces más.
+- [x] Validación: "estos clientes" frente a filtro explícito, cubierta por
+      `assertChatToolCurrentList()`. `testChatTool()` en verde 4 veces seguidas.
 - Verde: `testChatTool()` completo, con los tests endurecidos.
 
-### Fase 4: system prompt — CONDICIONAL, después de la fase 5
+### Fase 4: system prompt — HECHA, regla descartada
 Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede empeorar otros casos.
 - [x] `assertChatToolRewordedQuestionAndRecordChange()`: redacción alejada de la descripción y
       cambio de registro sin abrir una conversación nueva.
-- [ ] Ejecutar `testChatTool()` varias veces **sin** la regla.
-- [ ] Prueba puntual con descripciones `@ChatTool` pobres, como las que escribirán algunos
-      desarrolladores, restaurándolas después.
-- [ ] Si algo falla: añadir la regla y comprobar que pasa, sin regresión en filtros, informes y
-      pronombres.
-- [ ] Si todo sale verde: descartar la regla y cerrar la fase, anotando aquí el resultado.
+- [x] Ejecutar `testChatTool()` varias veces **sin** la regla: verde 4 veces seguidas.
+- [x] Prueba puntual con descripciones `@ChatTool` pobres, como las que escribirán algunos
+      desarrolladores, restaurándolas después: verde 3 veces seguidas.
+- Resultado: no se añade la regla 8 al system prompt.
 
 ### Fase 6: documentación y cierre
 - [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
