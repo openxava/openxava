@@ -60,7 +60,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("List them");
         
         response = waitForChatResponse();
-        assertTrue("Response should contain 'Wim Mertens'", response.contains("Wim Mertens"));
+        assertTrue("Response should contain 'Wim Mertens', but was: " + response, response.contains("Wim Mertens"));
         assertTrue("Response should contain 'Xavier Corcobado'", response.contains("Javier Corcobado"));
         assertTrue("Response should contain 'Juanito Valderrama'", response.contains("Juanito Valderrama"));
         assertTrue("Response should contain 'John Cage'", response.contains("John Cage"));
@@ -353,8 +353,8 @@ public class ChatTest extends WebDriverTestBase {
         
         sendChatMessage("What is the product that has been invoiced the most in all history? Inform me only of the product description and the total number of units sold.");
         response = waitForChatResponse();
-        assertTrue("Response should contain 'Aprende OpenXava con muchos ejemplos'", response.contains("Aprende OpenXava con ejemplos"));
-        assertTrue("Response should contain '142'", response.contains("142"));
+        assertTrue("Response should contain 'Aprende OpenXava con ejemplos', but was: " + response, response.contains("Aprende OpenXava con ejemplos"));
+        assertTrue("Response should contain '142', but was: " + response, response.contains("142"));
     }
     
     public void testModifyData() throws Exception {
