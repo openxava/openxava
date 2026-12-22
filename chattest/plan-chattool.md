@@ -92,8 +92,9 @@ Se convierte a `String` para el LLM con un formateador propio:
 - Nombre: `<Entidad>_<método>`, por ejemplo `Customer_calculateBalance`. Es válido para OpenAI
   (`^[a-zA-Z0-9_-]{1,64}$`). Si hay sobrecarga se añade un sufijo numérico y un `log.warn`.
 - Descripción enviada: `"[Business tool of <Entidad>] " + value`, más una coletilla automática para
-  los métodos de instancia: `"Requires the key of a <Entidad>: obtain it from the current record,
-  from a reference in getEntityDetails or with findEntitiesByCondition."`
+  los métodos de instancia: prohíbe inventar la clave e indica cómo obtenerla (`getCurrentDisplayedEntity`,
+  la referencia en `getEntityDetails` si el registro actual es de otra entidad, o
+  `findEntitiesByCondition`).
 
 ### 6. Registro y ejecución
 
@@ -166,7 +167,8 @@ desde la base de datos y **descarta cambios sin grabar** de la vista, por eso so
 
 ### 9. System prompt
 
-Nueva regla en `ChatServiceImpl.Assistant`, a validar con PromptLab:
+Regla **candidata** en `ChatServiceImpl.Assistant`. Solo se añade si el experimento de la fase 4
+demuestra que hace falta; la parte de obtener la clave ya está en la descripción de las tools (§5):
 
 > 8. Tools named `Entity_method` are business tools provided by the application, encoding the official
 > business rules. When a business tool answers the question (balances, stocks, totals, etc.), ALWAYS
@@ -194,7 +196,11 @@ que el LLM usa la tool y no infiere:
 - `Customer.getBestCustomer(LocalDate from, LocalDate to)` (estático, con parámetros fecha, devuelve
   una entidad): solo tienen en cuenta las facturas **cobradas**, usando el `paid` oculto, porque la
   empresa reconoce al mejor cliente por ventas cobradas.
-- `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición).
+- `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición): la
+  suma de los balances más una tarifa oculta fija de 12,41 por consulta (pendiente, fase 5). Sin una
+  regla sobre el conjunto, el LLM puede llegar al resultado sumando `calculateBalance()` por cliente.
+  La descripción no debe revelar la tarifa.
+- Un método con un parámetro de tipo entidad (pendiente, fase 5), que hoy ningún caso cubre.
 - `Invoice.applyDiscount(BigDecimal percentage)` con `modifiesData=true` (modifica `unitPrice` de los
   detalles; el total visible cambia tras el refresco).
 - Un método que lanza `ValidationException` en ciertos casos (error de negocio explicado al usuario).
@@ -220,8 +226,9 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 - `assertChatToolValidationError()`: descuento del 80% → el usuario ve el límite del 50% y la factura
   no cambia. `applyDiscount` es también el método que lanza `ValidationException`.
 - `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
-  balance total de estos clientes?" → 68.138,77 para los clientes de España; después con un filtro
-  explícito distinto del visible → 23.368,75 para Bélgica.
+  balance total de estos clientes?" → 68.151,18 para los clientes de España (68.138,77 + 12,41);
+  después con un filtro explícito distinto del visible → 23.381,16 para Bélgica (23.368,75 + 12,41).
+  Hasta cambiar la regla, el test espera los valores sin tarifa y sale verde sin la fase 5.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
   o queda como prueba manual en una app con XavaPro.
 
@@ -229,6 +236,8 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 
 Enfoque: tests primero. La fase 1 deja el modelo y `testChatTool()` completos y en rojo; cada fase
 siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde al terminarla.
+
+Orden de ejecución: la fase 5 va antes que la 4. Se conserva la numeración original.
 
 ### Fase 0: verificaciones previas (spike) — COMPLETADA
 - [x] Confirmar que `AiServices.tools(Map<ToolSpecification, ToolExecutor>)` y `tools(Object...)`
@@ -267,20 +276,37 @@ siguiente implementa una parte e indica qué `assertXXX()` deben pasar a verde a
 ### Fase 3: integración en el chat — COMPLETADA
 - [x] `BusinessTools` por sesión en `ChatServiceImpl`: filtro por permisos y por
       `chatModifyDataAvailable`, `setSession`, `clearMemory`, `consumeRefreshUINeeded`.
-- Verdes, al menos en algunas pasadas: todos los `assertXXX()` salvo `assertChatToolCurrentList()`.
+- Resultado: `testChatTool()` completo en verde en 3 de 3 pasadas, sin system prompt nuevo. También
+  `assertChatToolCurrentList()`, aunque `getTotalBalance()` no se publica: el test no detecta la
+  ausencia de la fase 5 y hay que endurecerlo.
 
-### Fase 4: system prompt
-- [ ] Regla 8 (§9).
-- [ ] Validación estadística con PromptLab (10/10 por escenario), sin regresión en los escenarios
-      existentes (filtros, informes, pronombres).
-- Verdes de forma estable (varias pasadas): todos los `assertXXX()` salvo `assertChatToolCurrentList()`,
-  y el resto de `ChatTest`.
+### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición) — SIGUIENTE
+Utilidad: reglas sobre el conjunto que no son una suma, y listas grandes, donde una llamada por
+registro es lenta, cara y propensa a errores.
 
-### Fase 5: parámetros `Collection<Entidad>` (lista actual / condición)
+Primero, los tests:
+- [ ] Añadir la tarifa oculta por consulta a `Customer.getTotalBalance()` y ajustar los valores
+      esperados de `assertChatToolCurrentList()` (§10). Debe quedar en **rojo** antes de seguir.
+- [ ] Añadir un método `@ChatTool` con un parámetro de tipo entidad y su `assertXXX()` dentro de
+      `testChatTool()`.
+
+Después, la implementación:
+- [ ] Usar `createKeySchema()` para los parámetros de tipo entidad en `ChatToolsRegistry`. Hoy usan un
+      objeto genérico sin propiedades, el mismo schema que hacía que el LLM enviara `{"key":{}}`.
 - [ ] Extraer de `generateReport` la obtención del `Tab` (caminos 1a/1b) a un método común.
 - [ ] Convertidor `Collection<Entidad>` con el parámetro `condition`.
 - [ ] Validación con PromptLab ("estos clientes" frente a filtro explícito).
-- Verde: `assertChatToolCurrentList()`. `testChatTool()` completo en verde.
+- Verde: `testChatTool()` completo, con los tests endurecidos.
+
+### Fase 4: system prompt — CONDICIONAL, después de la fase 5
+Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede empeorar otros casos.
+- [ ] Probar con PromptLab **sin** la regla, 10 pasadas por escenario:
+      - Redacción alejada de la descripción: "¿Cuánto nos debe este cliente?".
+      - Descripciones `@ChatTool` pobres, como las que escribirán algunos desarrolladores.
+      - Cambio de registro sin abrir una conversación nueva.
+- [ ] Si algún escenario falla: convertirlo en un `assertXXX()` de `testChatTool()`, añadir la regla y
+      comprobar 10/10 sin regresión en los escenarios existentes (filtros, informes, pronombres).
+- [ ] Si todos dan 10/10: descartar la regla y cerrar la fase, anotando aquí el resultado.
 
 ### Fase 6: documentación y cierre
 - [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
