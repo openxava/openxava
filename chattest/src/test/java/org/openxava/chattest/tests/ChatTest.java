@@ -1029,6 +1029,7 @@ public class ChatTest extends WebDriverTestBase {
         assertChatToolStaticMethod();
         assertChatToolValidationError();
         assertChatToolModifiesData();
+        assertChatToolEntityParameter();
         assertChatToolCurrentList();
     }
     
@@ -1142,6 +1143,24 @@ public class ChatTest extends WebDriverTestBase {
         assertValueInList(4, 4, "23,060.18");
     }
     
+    private void assertChatToolEntityParameter() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        // Bill Gates has 44 units of XavaPro Enterprise in the paid invoice 2022/2.
+        // The loyalty program gives 37 points per collected unit: 1,628
+        execute("List.viewDetail", "row=3");
+        assertValue("description", "XavaPro Enterprise");
+        
+        sendChatMessage("How many loyalty points has Bill Gates earned with this product?");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain 1628 loyalty points, but was: " + response,
+            Pattern.compile("(?<!\\d)1[.,\\s\\u00A0\\u202F]?628(?!\\d)").matcher(response).find());
+        
+        execute("Mode.list");
+    }
+    
     private void assertChatToolCurrentList() throws Exception {
         goModule("Customer");
         clickNewConversation();
@@ -1151,17 +1170,17 @@ public class ChatTest extends WebDriverTestBase {
         Thread.sleep(500);
         assertListRowCount(2);
         
-        // Javier Corcobado 6,391.24 + Juanito Valderrama 61,747.53 = 68,138.77
+        // Javier Corcobado 6,391.24 + Juanito Valderrama 61,747.53 + 12.41 collective query fee = 68,151.18
         sendChatMessage("What is the total balance of these customers?");
         String response = waitForChatResponse();
         
-        assertResponseContainsAmount(response, "68138.77", "total balance");
+        assertResponseContainsAmount(response, "68151.18", "total balance");
         
-        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,368.75
+        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,368.75 + 12.41 = 23,381.16
         sendChatMessage("And the total balance of the customers from Belgium?");
         response = waitForChatResponse();
         
-        assertResponseContainsAmount(response, "23368.75", "total balance");
+        assertResponseContainsAmount(response, "23381.16", "total balance");
         
         clearListCondition();
         assertListRowCount(9);

@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- Fix: AI chat keeps the previous context when clicking 'New conversation' after reloading the page.
 - AI chat generates PDF and Excel reports from natural language, downloaded from a card in the conversation.
 - AI chat knows the current date, so users can filter with relative dates like 'this month' or 'last year'.
 - AI chat sorts the list of the current module from natural language, respecting active filters.

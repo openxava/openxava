@@ -197,10 +197,11 @@ que el LLM usa la tool y no infiere:
   una entidad): solo tienen en cuenta las facturas **cobradas**, usando el `paid` oculto, porque la
   empresa reconoce al mejor cliente por ventas cobradas.
 - `Customer.getTotalBalance(Collection<Customer> customers)` (estático, lista actual o condición): la
-  suma de los balances más una tarifa oculta fija de 12,41 por consulta (pendiente, fase 5). Sin una
+  suma de los balances más una tarifa oculta fija de 12,41 por consulta. Sin una
   regla sobre el conjunto, el LLM puede llegar al resultado sumando `calculateBalance()` por cliente.
-  La descripción no debe revelar la tarifa.
-- Un método con un parámetro de tipo entidad (pendiente, fase 5), que hoy ningún caso cubre.
+  La descripción no revela la tarifa.
+- `Product.calculateLoyaltyPoints(Customer customer)` (instancia, con parámetro de tipo entidad):
+  unidades en facturas cobradas multiplicadas por un factor oculto de 37.
 - `Invoice.applyDiscount(BigDecimal percentage)` con `modifiesData=true` (modifica `unitPrice` de los
   detalles; el total visible cambia tras el refresco).
 - Un método que lanza `ValidationException` en ciertos casos (error de negocio explicado al usuario).
@@ -228,7 +229,9 @@ empieza con `goModule(...)` y `clickNewConversation()`. Valores esperados calcul
 - `assertChatToolCurrentList()` (verde en la fase 5): filtrar clientes y preguntar "¿cuál es el
   balance total de estos clientes?" → 68.151,18 para los clientes de España (68.138,77 + 12,41);
   después con un filtro explícito distinto del visible → 23.381,16 para Bélgica (23.368,75 + 12,41).
-  Hasta cambiar la regla, el test espera los valores sin tarifa y sale verde sin la fase 5.
+- `assertChatToolEntityParameter()`: en el detalle de XavaPro Enterprise, puntos de fidelidad de Bill
+  Gates → 1.628 (44 unidades cobradas en la factura 2022/2 por 37). Puede salir verde sin cambios, si
+  el LLM acierta la clave a pesar del schema genérico.
 - Sin XavaPro en chattest, el filtrado por permisos se prueba con un test unitario de `BusinessTools`
   o queda como prueba manual en una app con XavaPro.
 
@@ -285,9 +288,9 @@ Utilidad: reglas sobre el conjunto que no son una suma, y listas grandes, donde 
 registro es lenta, cara y propensa a errores.
 
 Primero, los tests:
-- [ ] Añadir la tarifa oculta por consulta a `Customer.getTotalBalance()` y ajustar los valores
+- [x] Añadir la tarifa oculta por consulta a `Customer.getTotalBalance()` y ajustar los valores
       esperados de `assertChatToolCurrentList()` (§10). Debe quedar en **rojo** antes de seguir.
-- [ ] Añadir un método `@ChatTool` con un parámetro de tipo entidad y su `assertXXX()` dentro de
+- [x] Añadir un método `@ChatTool` con un parámetro de tipo entidad y su `assertXXX()` dentro de
       `testChatTool()`.
 
 Después, la implementación:

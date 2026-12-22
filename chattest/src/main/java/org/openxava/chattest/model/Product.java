@@ -12,6 +12,8 @@ import lombok.*;
 @Entity @Getter @Setter
 public class Product {
 	
+	private static final long LOYALTY_POINTS_PER_UNIT = 37;
+	
 	@Id @Column(length=9)
 	int number;
 	
@@ -45,6 +47,17 @@ public class Product {
 			.setParameter("year", year)
 			.getSingleResult();
 		return result == null?0:result;
+	}
+	
+	@ChatTool("Loyalty points that a customer has earned with this product according to the loyalty program of the company. Use it for questions about the loyalty points of a customer")
+	public long calculateLoyaltyPoints(Customer customer) {
+		Long units = XPersistence.getManager().createQuery(
+			"select sum(d.quantity) from Invoice i join i.details d " +
+			"where d.product.number = :number and i.customer.number = :customer and i.paid = true", Long.class)
+			.setParameter("number", number)
+			.setParameter("customer", customer.getNumber())
+			.getSingleResult();
+		return units == null?0:units * LOYALTY_POINTS_PER_UNIT;
 	}
 
 }

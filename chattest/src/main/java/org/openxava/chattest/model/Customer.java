@@ -19,6 +19,7 @@ public class Customer {
 	
 	// Not stored in any entity on purpose: chat tests can only pass if the business tool is used
 	private static final BigDecimal COLLECTION_FEE = new BigDecimal("37.53");
+	private static final BigDecimal COLLECTIVE_QUERY_FEE = new BigDecimal("12.41");
 
 	@Id
 	int number;
@@ -70,7 +71,7 @@ public class Customer {
 	
 	@ChatTool("Total balance of a collection of customers: sum of the balances of all of them. Use it for questions about the total balance of several customers at once")
 	public static BigDecimal getTotalBalance(Collection<Customer> customers) {
-		BigDecimal result = BigDecimal.ZERO;
+		BigDecimal result = COLLECTIVE_QUERY_FEE;
 		for (Customer customer: customers) {
 			result = result.add(customer.calculateBalance());
 		}
