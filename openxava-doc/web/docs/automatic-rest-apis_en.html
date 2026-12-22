@@ -118,6 +118,11 @@
     and <code>/api/openapi.json</code>) are protected and require a JSON Web
     Token (JWT) passed in the <code>Authorization</code> HTTP header.</p>
 
+    <p>The login authenticates against the <strong>native XavaPro users</strong>
+    (the same accounts and passwords as the web interface). Single sign-on
+    providers such as Azure AD or Keycloak are not used in
+    <code>/api/login</code>.</p>
+
     <p>To authenticate, send a <code>POST</code> request to <code>/api/login</code>
     with the XavaPro user credentials:</p>
 
