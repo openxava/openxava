@@ -1,5 +1,6 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- Probar a mano que cuando desactivamos la modificación en xava.properties
-    las tools con modifiesData=true no funcionan,
+- ChatTest completa.
+- Probar los prompts a mano en castellano.
+- FASE 6.
