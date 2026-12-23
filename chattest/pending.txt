@@ -1,19 +1,7 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- ChatTest completa.
-    TMR ME QUEDÉ PARA ARREGLAR EL SIGUIENTE CASO:
-    Sin el BusinessTools (quitado de ChatServiceImpl) falla 3 de 3.
-    Con el BusinessTools falla 1 de 3.
-    El falla en los 5 casos ha sido:
-        junit.framework.AssertionFailedError: Response should ask for more data, but was: Please provide the product’s number, description, unit price, category, and state.
-
-            at junit.framework.Assert.fail(Assert.java:57)
-            at junit.framework.Assert.assertTrue(Assert.java:22)
-            at junit.framework.TestCase.assertTrue(TestCase.java:192)
-            at org.openxava.chattest.tests.ChatTest.assertCreateMissingRequired(ChatTest.java:581)
-            at org.openxava.chattest.tests.ChatTest.testCreateData(ChatTest.java:437)
-
 - Mezclar desde master.
+- ChatTest completa.
 - Probar los prompts a mano en castellano.
 - FASE 6.

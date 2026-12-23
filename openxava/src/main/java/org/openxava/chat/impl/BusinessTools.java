@@ -226,10 +226,6 @@ public class BusinessTools extends BaseEntityTools {
 		throw new IllegalArgumentException("The " + entityName + " key must be a JSON object");
 	}
 	
-	private String parameterName(Parameter parameter, int index) {
-		return parameter.isNamePresent()?parameter.getName():"arg" + index;
-	}
-	
 	private Object prepareResult(Object result) {
 		if (result == null) return null;
 		if (isEntity(result.getClass())) return new EntityResult(result);

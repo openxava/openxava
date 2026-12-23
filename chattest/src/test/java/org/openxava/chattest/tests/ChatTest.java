@@ -579,7 +579,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("Create a product");
         String response = waitForChatResponse();
         assertTrue("Response should ask for more data, but was: " + response, 
-            response.contains("?"));
+            response.toLowerCase().contains("price"));
         
         sendChatMessage("How many products do I have now?");
         response = waitForChatResponse();

@@ -162,8 +162,8 @@ public class ChatToolsRegistry {
 		JsonObjectSchema.Builder parameters = JsonObjectSchema.builder().additionalProperties(false);
 		List<String> required = new ArrayList<>();
 		if (!Modifier.isStatic(method.getModifiers())) {
-			description += " Requires the key of a " + entityClass.getSimpleName() +
-				": NEVER invent or guess it. If the user refers to the current record, first call getCurrentDisplayedEntity; " +
+			description += " This tool acts on an existing " + entityClass.getSimpleName() +
+				" and requires its key: NEVER guess which record the user means. If the user refers to the current record, first call getCurrentDisplayedEntity; " +
 				"if it returns another entity (e.g. an Invoice), call getEntityDetails on it and use the key inside the " +
 				entityClass.getSimpleName() + " reference. Otherwise use findEntitiesByCondition.";
 			parameters.addProperty("key", createKeySchema(entityClass.getSimpleName()));
