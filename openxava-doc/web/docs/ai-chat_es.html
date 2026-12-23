@@ -44,6 +44,12 @@
 	<div style="margin-left: 3em;"><a href="#soporte-multilingue">Soporte multilingüe</a></div>
 	<div style="margin-left: 3em;"><a href="#memoria-conversacion">Memoria de conversación</a></div>
 	<div style="margin-left: 3em;"><a href="#datos-tiempo-real">Datos en tiempo real</a></div>
+	<div style="margin-left: 2em;"><a href="#herramientas-personalizadas">Herramientas personalizadas con @ChatTool (nuevo en v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#metodos-instancia-estaticos">Métodos de instancia y estáticos</a></div>
+	<div style="margin-left: 3em;"><a href="#parametros-coleccion">Trabajar con la lista actual</a></div>
+	<div style="margin-left: 3em;"><a href="#herramientas-modifican-datos">Herramientas que modifican datos</a></div>
+	<div style="margin-left: 3em;"><a href="#parametros-resultados">Parámetros y resultados</a></div>
+	<div style="margin-left: 3em;"><a href="#nombres-parametros">Nombres de los parámetros</a></div>
 	<div style="margin-left: 2em;"><a href="#configuracion-inicial">Configuración inicial</a></div>
 	<div style="margin-left: 3em;"><a href="#proyectos-nuevos">Proyectos nuevos (7.7 o posterior)</a></div>
 	<div style="margin-left: 3em;"><a href="#actualizando">Actualizando desde una versión anterior</a></div>
@@ -222,6 +228,130 @@ español, inglés u otros idiomas:</p>
 
 <p>El chat siempre trabaja con el estado actual de los datos. Si añades un nuevo cliente y 
 luego preguntas "¿Cuántos clientes tengo ahora?", reflejará el recuento actualizado.</p>
+
+<h2 id="herramientas-personalizadas">Herramientas personalizadas con @ChatTool <em>(nuevo en v8.1)</em></h2>
+
+<p>Anota un método con <code>@ChatTool</code> para poner tu propia lógica, como tus reglas de 
+negocio, al alcance del chat IA. El chat llama a tu método en lugar de deducir la respuesta a 
+partir de los datos:</p>
+
+<pre><code class="language-java">@Entity
+public class Customer {
+
+    ...
+
+    @ChatTool("Balance of the customer according to the accounts receivable rules of the company")
+    public BigDecimal calculateBalance() {
+        // Aquí tu propia lógica
+    }
+
+}</code></pre>
+
+<p>Ahora los usuarios pueden preguntar cosas como estas, y la respuesta es la calculada por tu 
+método. No hace falta configurar nada:</p>
+<ul>
+	<li><i>"¿Cuál es el balance de este cliente?"</i> (en el detalle de un cliente)</li>
+	<li><i>"¿Cómo va el balance de este cliente?"</i> (en el detalle de una factura)</li>
+	<li><i>"¿Cuál es nuestra exposición pendiente con este cliente?"</i></li>
+</ul>
+
+<p>El texto de la anotación es lo único que la IA sabe de tu método, así que explica en él qué 
+hace el método y cuándo usarlo. Recomendamos escribirlo en inglés, aunque tus usuarios pueden 
+preguntar en cualquier idioma.</p>
+
+<h3 id="metodos-instancia-estaticos">Métodos de instancia y estáticos</h3>
+
+<p><code>@ChatTool</code> se aplica a métodos públicos de entidades. Un <b>método de 
+instancia</b> trabaja sobre un registro concreto: el actual, uno referenciado por el actual 
+(el cliente de la factura en pantalla) o uno indicado por el usuario. Trabaja con los datos grabados en la base de datos, no con 
+los cambios sin grabar de la interfaz de usuario.</p>
+
+<p>Un <b>método estático</b> es para consultas que no tratan sobre un solo registro:</p>
+
+<pre><code class="language-java">@ChatTool("Best customer in a date range: the one with the highest collected invoice total")
+public static Customer getBestCustomer(LocalDate from, LocalDate to) {
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"¿Quién fue el mejor cliente de 2025?"</i></li>
+</ul>
+
+<p><b>Importante:</b> para responder preguntas sobre muchos registros, la IA puede llamar a un 
+método de instancia una vez por registro. En una de nuestras pruebas hizo 55 llamadas para 11 
+productos. Con cientos de registros esto es lento y caro, así que para rankings y totales 
+escribe un método estático, con su propia consulta.</p>
+
+<h3 id="parametros-coleccion">Trabajar con la lista actual</h3>
+
+<p>Si un método tiene como parámetro un <code>Collection</code> o <code>List</code> de 
+entidades, recibe los registros por los que pregunta el usuario:</p>
+
+<pre><code class="language-java">@ChatTool("Total balance of several customers at once")
+public static BigDecimal getTotalBalance(Collection&lt;Customer&gt; customers) {
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"¿Cuál es el balance total de estos clientes?"</i> (la lista en pantalla, con su filtro)</li>
+	<li><i>"¿Y el balance total de los clientes de Bélgica?"</i> (solo esos clientes)</li>
+</ul>
+
+<p>No hay límite en el número de registros.</p>
+
+<h3 id="herramientas-modifican-datos">Herramientas que modifican datos</h3>
+
+<p>Por defecto una herramienta es de solo lectura: cualquier cambio que haga en la base de 
+datos se deshace. Usa <code>modifiesData=true</code> para los métodos que modifican datos:</p>
+
+<pre><code class="language-java">@ChatTool(value="Applies a discount to the invoice", modifiesData=true)
+public void applyDiscount(BigDecimal percentage) {
+    if (percentage.compareTo(new BigDecimal(50)) &gt; 0) {
+        throw new ValidationException("A discount greater than 50% is not allowed");
+    }
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"Aplica un descuento del 50% a esta factura"</i></li>
+	<li><i>"Aplica un descuento del 80% a esta factura"</i> (el chat explica que no está permitido)</li>
+</ul>
+
+<p>En este caso los cambios se confirman en la base de datos y se refresca la interfaz de 
+usuario. Estas herramientas solo están disponibles si <a 
+href="#chatModifyDataAvailable"><i>chatModifyDataAvailable</i></a> no es <i>false</i>. Si el 
+método lanza una excepción no se graba nada, y el chat explica el error al usuario.</p>
+
+<p><code>@Calculation</code> solo funciona en la interfaz de usuario, así que tu método tiene 
+que calcular y asignar los valores calculados que necesite grabar.</p>
+
+<h3 id="parametros-resultados">Parámetros y resultados</h3>
+
+<p>Los parámetros del método pueden ser cadenas, números, booleanos, fechas 
+(<code>LocalDate</code>, <code>LocalDateTime</code> y <code>java.util.Date</code>), enums, 
+entidades y colecciones de entidades. Un método con un parámetro de cualquier otro tipo no está 
+disponible en el chat, y se escribe un aviso en el log.</p>
+
+<p>El método puede devolver un valor simple, una entidad, una colección, un <code>Map</code> o 
+nada. De una colección de entidades solo llegan al chat las primeras 600.</p>
+
+<p>Una herramienta solo está disponible para los usuarios con acceso al módulo de su 
+entidad.</p>
+
+<h3 id="nombres-parametros">Nombres de los parámetros</h3>
+
+<p>Compila tu aplicación con la opción <code>-parameters</code>, para que la IA vea los nombres 
+reales de los parámetros (<i>from</i> y <i>to</i>) en vez de <i>arg0</i> y <i>arg1</i>. Los 
+proyectos creados con una versión anterior a la 8.1 necesitan añadir esto al <i>pom.xml</i>, 
+dentro de <code>&lt;build&gt;&lt;plugins&gt;</code>:</p>
+
+<pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+    &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+    &lt;configuration&gt;
+        &lt;parameters&gt;true&lt;/parameters&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
 
 <h2 id="configuracion-inicial">Configuración inicial</h2>
 

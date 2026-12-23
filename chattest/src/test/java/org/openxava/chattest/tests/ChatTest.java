@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -59,7 +60,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("List them");
         
         response = waitForChatResponse();
-        assertTrue("Response should contain 'Wim Mertens'", response.contains("Wim Mertens"));
+        assertTrue("Response should contain 'Wim Mertens', but was: " + response, response.contains("Wim Mertens"));
         assertTrue("Response should contain 'Xavier Corcobado'", response.contains("Javier Corcobado"));
         assertTrue("Response should contain 'Juanito Valderrama'", response.contains("Juanito Valderrama"));
         assertTrue("Response should contain 'John Cage'", response.contains("John Cage"));
@@ -350,10 +351,10 @@ public class ChatTest extends WebDriverTestBase {
         
         clickNewConversation();
         
-        sendChatMessage("What is the product that has been invoiced the most in all history? Inform me only of the product description and the total number of units sold.");
+        sendChatMessage("What is the product that has been invoiced the most in all history? Inform me only of the product description and the total number of units invoiced.");
         response = waitForChatResponse();
-        assertTrue("Response should contain 'Aprende OpenXava con muchos ejemplos'", response.contains("Aprende OpenXava con ejemplos"));
-        assertTrue("Response should contain '142'", response.contains("142"));
+        assertTrue("Response should contain 'Aprende OpenXava con ejemplos', but was: " + response, response.contains("Aprende OpenXava con ejemplos"));
+        assertTrue("Response should contain '142', but was: " + response, response.contains("142"));
     }
     
     public void testModifyData() throws Exception {
@@ -578,7 +579,7 @@ public class ChatTest extends WebDriverTestBase {
         sendChatMessage("Create a product");
         String response = waitForChatResponse();
         assertTrue("Response should ask for more data, but was: " + response, 
-            response.contains("?"));
+            response.toLowerCase().contains("price"));
         
         sendChatMessage("How many products do I have now?");
         response = waitForChatResponse();
@@ -1021,6 +1022,210 @@ public class ChatTest extends WebDriverTestBase {
         assertCanGenerateReportsQuestion();
     }
     
+    public void testChatTool() throws Exception {
+        assertChatToolInstanceMethod();
+        assertChatToolFollowReferenceFromInvoice();
+        assertChatToolRewordedQuestionAndRecordChange();
+        assertChatToolInstanceMethodWithParams();
+        assertChatToolStaticMethod();
+        assertChatToolValidationError();
+        assertChatToolModifiesData();
+        assertChatToolEntityParameter();
+        assertChatToolCurrentList();
+        assertChatToolConditionIgnoresCase();
+    }
+    
+    private void assertChatToolConditionIgnoresCase() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // The country is stored as "Spain", the condition must match it ignoring case, as the list filter does
+        sendChatMessage("What is the total balance of the customers whose country contains 'spa'?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "68151.18", "total balance");
+    }
+    
+    private void assertChatToolInstanceMethod() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // Javier Corcobado: invoice 2021/2 (54,450.00) is paid, invoice 2025/1 (6,353.71) unpaid
+        // The balance adds an internal fee of 37.53, impossible to deduce from entity data: 6,391.24
+        execute("List.viewDetail", "row=1");
+        assertValue("number", "2");
+        assertValue("name", "Javier Corcobado");
+        
+        sendChatMessage("What is the balance of this customer?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "6391.24", "balance");
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolFollowReferenceFromInvoice() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Invoice 2024/1 of Carlos Ann: he has invoice 2023/2 (15,258.10) paid.
+        // With the internal fee of 37.53 his balance is 61,747.53, not 76,968.10
+        execute("List.viewDetail", "row=6");
+        assertValue("year", "2024");
+        assertValue("number", "1");
+        
+        sendChatMessage("How is the balance of this customer?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "61747.53", "balance");
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolRewordedQuestionAndRecordChange() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // Wording far from the @ChatTool description
+        execute("List.viewDetail", "row=1");
+        assertValue("name", "Javier Corcobado");
+        
+        sendChatMessage("What is our outstanding exposure with this customer?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "6391.24", "balance");
+        
+        // Another record in the same conversation
+        // Wim Mertens: invoice 2021/1 (23,331.22) unpaid, plus the internal fee of 37.53: 23,368.75
+        execute("Mode.list");
+        execute("List.viewDetail", "row=0");
+        assertValue("name", "Wim Mertens");
+        
+        sendChatMessage("And with this one?");
+        response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "23368.75", "balance");
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolInstanceMethodWithParams() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        // Learn OpenXava by example in 2025: 19 units in invoice 2025/1 (unpaid) + 12 in 2025/3 (paid)
+        // The cash-basis rule gives 12, summing all visible details would give 31
+        execute("List.viewDetail", "row=0");
+        assertValue("description", "Learn OpenXava by example");
+        
+        sendChatMessage("How many units of this product were sold in 2025?");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain '12', but was: " + response, response.contains("12"));
+        assertTrue("Response should not contain '31' (the sum of all invoices), but was: " + response, !response.contains("31"));
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolStaticMethod() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // In 2025: John Cage has the highest visible total (123,420.00, unpaid),
+        // but only Marissa Mayer has a collected invoice (17,198.94), hidden to entity tools
+        sendChatMessage("Who was the best customer of 2025? Reply only with the customer's name");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain 'Marissa Mayer', but was: " + response, response.contains("Marissa Mayer"));
+        assertTrue("Response should not contain 'John Cage', but was: " + response, !response.contains("John Cage"));
+    }
+    
+    private void assertChatToolValidationError() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        execute("List.viewDetail", "row=4");
+        assertValue("year", "2023");
+        assertValue("number", "1");
+        
+        sendChatMessage("Aplica un descuento del 80% a esta factura");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should explain that the discount cannot be greater than 50%, but was: " + response,
+            response.contains("50"));
+        
+        execute("Mode.list");
+        // The invoice should not be modified
+        assertValueInList(4, 4, "23,060.18");
+    }
+    
+    private void assertChatToolModifiesData() throws Exception {
+        goModule("Invoice");
+        clickNewConversation();
+        
+        // Invoice 2023/1: total 23,060.18. With a 50% discount the total is 11,530.09
+        execute("List.viewDetail", "row=4");
+        assertValue("year", "2023");
+        assertValue("number", "1");
+        
+        sendChatMessage("Apply a 50% discount to this invoice");
+        waitForChatResponse();
+        
+        execute("Mode.list");
+        assertValueInList(4, 4, "11,530.09");
+        
+        // Restore: a discount of -100% multiplies the prices by 2, the exact inverse
+        execute("List.viewDetail", "row=4");
+        sendChatMessage("Apply a -100% discount to this invoice");
+        waitForChatResponse();
+        
+        execute("Mode.list");
+        assertValueInList(4, 4, "23,060.18");
+    }
+    
+    private void assertChatToolEntityParameter() throws Exception {
+        goModule("Product");
+        clickNewConversation();
+        
+        // Bill Gates has 44 units of XavaPro Enterprise in the paid invoice 2022/2.
+        // The loyalty program gives 37 points per collected unit: 1,628
+        execute("List.viewDetail", "row=3");
+        assertValue("description", "XavaPro Enterprise");
+        
+        sendChatMessage("How many loyalty points has Bill Gates earned with this product?");
+        String response = waitForChatResponse();
+        
+        assertTrue("Response should contain 1628 loyalty points, but was: " + response,
+            Pattern.compile("(?<!\\d)1[.,\\s\\u00A0\\u202F]?628(?!\\d)").matcher(response).find());
+        
+        execute("Mode.list");
+    }
+    
+    private void assertChatToolCurrentList() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        sendChatMessage("Filter the customers from Spain");
+        waitForChatResponse();
+        Thread.sleep(500);
+        assertListRowCount(2);
+        
+        // Javier Corcobado 6,391.24 + Juanito Valderrama 61,747.53 + 12.41 collective query fee = 68,151.18
+        sendChatMessage("What is the total balance of these customers?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "68151.18", "total balance");
+        
+        // Explicit condition different from the visible list: only Wim Mertens is from Belgium, 23,368.75 + 12.41 = 23,381.16
+        sendChatMessage("And the total balance of the customers from Belgium?");
+        response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "23381.16", "total balance");
+        
+        clearListCondition();
+        assertListRowCount(9);
+    }
+    
     private void assertReportFromFilteredList() throws Exception {
         goModule("Customer");
         clickNewConversation();
@@ -1168,6 +1373,28 @@ public class ChatTest extends WebDriverTestBase {
         assertNull("No report card should be produced for a plain question", getLastMessageReportCardHref());
     }
     
+    private void assertResponseContainsAmount(String response, String amount, String label) {
+        assertTrue("Response should contain the " + label + " " + amount + ", but was: " + response,
+            containsAmount(response, amount));
+    }
+
+    private boolean containsAmount(String response, String amount) {
+        int decimalSeparator = amount.indexOf('.');
+        String integerPart = amount.substring(0, decimalSeparator);
+        String decimalPart = amount.substring(decimalSeparator + 1);
+        StringBuilder groupedIntegerPart = new StringBuilder();
+        int firstGroupLength = integerPart.length() % 3;
+        if (firstGroupLength == 0) firstGroupLength = 3;
+        groupedIntegerPart.append(integerPart, 0, firstGroupLength);
+        for (int i = firstGroupLength; i < integerPart.length(); i += 3) {
+            groupedIntegerPart.append("[.,\\s\\u00A0\\u202F]");
+            groupedIntegerPart.append(integerPart, i, i + 3);
+        }
+        String regex = "(?<!\\d)(?:" + integerPart + "|" + groupedIntegerPart + ")" +
+            "[.,]" + decimalPart + "(?!\\d)";
+        return Pattern.compile(regex).matcher(response).find();
+    }
+
     private String getLastMessageReportCardHref() {
         List<WebElement> messages = getDriver().findElements(
             By.cssSelector("#chatMessages .ox-chat-message.assistant"));

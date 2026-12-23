@@ -375,7 +375,7 @@ public class EntityTools extends BaseEntityTools {
 				String comparatorValue = null;
 				if (comparator != null && !comparator.isEmpty()) {
 					comparatorValue = mapComparator(comparator);
-					if (!prop.isDateType() && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
+					if (!(isDate(prop) && prop.isDateType()) && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
 							Tab.MONTH_COMPARATOR.equals(comparatorValue) ||
 							Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue))) {
 						log.debug("[DEBUG] Ignoring comparator " + comparatorValue + " for non-date property " + propertyName);
@@ -512,26 +512,7 @@ public class EntityTools extends BaseEntityTools {
 				}
 			}
 			
-			boolean emptyCondition = Is.emptyString(condition);
-			Tab tab = null;
-			
-			// Path 1a: clone the tab of the current module, so the report is the list
-			// exactly as the user sees it (filter, order, columns)
-			if (emptyCondition) {
-				CurrentModuleTab currentModuleTab = validateCurrentModuleListAccess(entity, "generate a report");
-				if (currentModuleTab.error == null) {
-					tab = currentModuleTab.tab.clone();
-					tab.deselectAll();
-				}
-			}
-			
-			// Path 1b: a new tab with the default list columns
-			if (tab == null) {
-				tab = createReportTab(entity);
-				if (!emptyCondition) {
-					tab.setBaseCondition(normalizeCondition(condition, tab));
-				}
-			}
+			Tab tab = createListTab(entity, condition, "generate a report");
 			
 			// Apply the requested order
 			if (!Is.emptyString(orderBy)) {
@@ -568,10 +549,39 @@ public class EntityTools extends BaseEntityTools {
 	}
 	
 	/**
-	 * Creates a new tab for a report, with the default list columns.
+	 * Returns a tab with the records for the condition. With an empty condition it
+	 * is a clone of the list the user is viewing, if it is of the requested entity,
+	 * or all records otherwise.
+	 * 
+	 * @since 8.1
+	 */
+	Tab createListTab(String entity, String condition, String action) {
+		boolean emptyCondition = Is.emptyString(condition);
+		
+		// Path 1a: clone the tab of the current module, so we get the list
+		// exactly as the user sees it (filter, order, columns)
+		if (emptyCondition) {
+			CurrentModuleTab currentModuleTab = validateCurrentModuleListAccess(entity, action);
+			if (currentModuleTab.error == null) {
+				Tab tab = currentModuleTab.tab.clone();
+				tab.deselectAll();
+				return tab;
+			}
+		}
+		
+		// Path 1b: a new tab with the default list columns
+		Tab tab = createNewListTab(entity);
+		if (!emptyCondition) {
+			tab.setBaseCondition(normalizeCondition(condition, tab));
+		}
+		return tab;
+	}
+	
+	/**
+	 * Creates a new tab with the default list columns.
 	 * It is never the cached tab of the tools, to avoid condition contamination.
 	 */
-	private Tab createReportTab(String entity) {
+	private Tab createNewListTab(String entity) {
 		checkEntityAvailable(entity);
 		Tab tab = new Tab(true);
 		ModuleManager manager = (ModuleManager) context.get(application, entity, "manager", "org.openxava.controller.ModuleManager");
@@ -814,6 +824,9 @@ public class EntityTools extends BaseEntityTools {
 				else if (isDate(metaProperty)) {
 					condition = toDateLiteralsForProperty(condition, property, metaProperty.isDateTimeType());
 				}
+				else if (String.class.equals(metaProperty.getType())) {
+					condition = ignoreCaseInLikeForProperty(condition, property);
+				}
 			} catch (Exception ex) {
 				// Unknown property, leave condition unchanged
 			}
@@ -832,6 +845,11 @@ public class EntityTools extends BaseEntityTools {
 	private boolean isBoolean(MetaProperty p) {
 		Class<?> type = p.getType();
 		return type != null && (boolean.class.equals(type) || Boolean.class.equals(type));
+	}
+	
+	private String ignoreCaseInLikeForProperty(String condition, String property) {
+		String regex = "(\\$\\{" + Pattern.quote(property) + "\\})(\\s+(?:not\\s+)?like\\s+)('(?:[^']|'')*')";
+		return Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(condition).replaceAll("upper($1)$2upper($3)");
 	}
 	
 	private String removeQuotesForProperty(String condition, String property) {

@@ -244,12 +244,8 @@ chat.newConversation = function(container, input) {
 	input.css('height', 'auto');
 	input.focus();
 	
-	// Send command to clear memory on server and close WebSocket
-	if (chat.ws && chat.ws.readyState === WebSocket.OPEN) {
-		chat.ws.send('__NEW_CONVERSATION__');
-		chat.ws.close();
-		chat.ws = null;
-	}
+	// Send command to clear memory on server
+	chat.sendViaWebSocket('__NEW_CONVERSATION__');
 };
 
 chat.PANEL_STATE_KEY = 'oxChatPanelOpen';
