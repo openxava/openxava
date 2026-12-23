@@ -1,5 +1,4 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- Probar un arquetipo, para asegurarnos que el cambio no lo rompe.
-- Echar un vistazo a Diferido.
+-
