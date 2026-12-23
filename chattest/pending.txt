@@ -2,4 +2,4 @@ Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
 - Probar un arquetipo, para asegurarnos que el cambio no lo rompe.
-- Estamos lanzando openxavatest, anotar el resultado.
+- Echar un vistazo a Diferido.

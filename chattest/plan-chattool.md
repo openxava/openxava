@@ -328,7 +328,7 @@ Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede
 - [x] Añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (D1).
 - [x] Entrada en `openxava/changelog.txt`.
 - [x] Revisar si el inductor `chat_welcome` debe mencionarlo: no, depende de cada app.
-- [ ] Suite de chattest y openxavatest en verde.
+- [x] Suite de chattest y openxavatest en verde.
 
 ## Decisiones
 
