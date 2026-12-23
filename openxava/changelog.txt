@@ -1,6 +1,7 @@
 Change Log for OpenXava project
 ===============================
 
+- Custom tools for the AI chat: annotate methods of your entities with @ChatTool.
 - Fix: AI chat does not find records when the text searched differs in upper/lower case.
 - Fix: AI chat keeps the previous context when clicking 'New conversation' after reloading the page.
 - AI chat generates PDF and Excel reports from natural language, downloaded from a card in the conversation.

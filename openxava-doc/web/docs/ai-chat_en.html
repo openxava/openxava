@@ -44,6 +44,12 @@
 	<div style="margin-left: 3em;"><a href="#multilingual-support">Multilingual support</a></div>
 	<div style="margin-left: 3em;"><a href="#conversation-memory">Conversation memory</a></div>
 	<div style="margin-left: 3em;"><a href="#real-time-data">Real-time data</a></div>
+	<div style="margin-left: 2em;"><a href="#custom-tools">Custom tools with @ChatTool (new in v8.1)</a></div>
+	<div style="margin-left: 3em;"><a href="#instance-and-static-methods">Instance and static methods</a></div>
+	<div style="margin-left: 3em;"><a href="#collection-parameters">Working with the current list</a></div>
+	<div style="margin-left: 3em;"><a href="#modifying-data-from-tools">Tools that modify data</a></div>
+	<div style="margin-left: 3em;"><a href="#parameters-and-results">Parameters and results</a></div>
+	<div style="margin-left: 3em;"><a href="#parameter-names">Parameter names</a></div>
 	<div style="margin-left: 2em;"><a href="#setup">Setup</a></div>
 	<div style="margin-left: 3em;"><a href="#new-projects">New projects (7.7 or later)</a></div>
 	<div style="margin-left: 3em;"><a href="#upgrading">Upgrading from a previous version</a></div>
@@ -218,6 +224,129 @@ clears the memory.</p>
 
 <p>The chat always works with the current state of the data. If you add a new customer and 
 then ask "How many customers do I have now?", it will reflect the updated count.</p>
+
+<h2 id="custom-tools">Custom tools with @ChatTool <em>(new in v8.1)</em></h2>
+
+<p>Annotate a method with <code>@ChatTool</code> to make your own logic, such as your business 
+rules, available to the AI chat. The chat calls your method instead of inferring the answer 
+from the data:</p>
+
+<pre><code class="language-java">@Entity
+public class Customer {
+
+    ...
+
+    @ChatTool("Balance of the customer according to the accounts receivable rules of the company")
+    public BigDecimal calculateBalance() {
+        // Your own logic here
+    }
+
+}</code></pre>
+
+<p>Now users can ask things like these, and the answer is the one calculated by your method. 
+No configuration is needed:</p>
+<ul>
+	<li><i>"What is the balance of this customer?"</i> (in the detail of a customer)</li>
+	<li><i>"How is the balance of this customer?"</i> (in the detail of an invoice)</li>
+	<li><i>"What is our outstanding exposure with this customer?"</i></li>
+</ul>
+
+<p>The text of the annotation is the only thing the AI knows about your method, so explain in it 
+what the method does and when to use it. We recommend writing it in English, although your 
+users can ask in any language.</p>
+
+<h3 id="instance-and-static-methods">Instance and static methods</h3>
+
+<p><code>@ChatTool</code> applies to public methods of entities. An <b>instance method</b> works 
+on a particular record: the current one, one referenced by the current one (the customer of 
+the invoice on screen) or one indicated by the user. It works with the data stored in the database, not with unsaved changes of the 
+user interface.</p>
+
+<p>A <b>static method</b> is for queries that are not about one record:</p>
+
+<pre><code class="language-java">@ChatTool("Best customer in a date range: the one with the highest collected invoice total")
+public static Customer getBestCustomer(LocalDate from, LocalDate to) {
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"Who was the best customer of 2025?"</i></li>
+</ul>
+
+<p><b>Important:</b> to answer questions about many records, the AI can call an instance method 
+once per record. In one of our tests it made 55 calls for 11 products. With hundreds of records 
+this is slow and expensive, so write a static method, with its own query, for rankings and 
+totals.</p>
+
+<h3 id="collection-parameters">Working with the current list</h3>
+
+<p>If a method has a <code>Collection</code> or <code>List</code> of entities as parameter, it 
+receives the records the user is asking about:</p>
+
+<pre><code class="language-java">@ChatTool("Total balance of several customers at once")
+public static BigDecimal getTotalBalance(Collection&lt;Customer&gt; customers) {
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"What is the total balance of these customers?"</i> (the list on screen, with its filter)</li>
+	<li><i>"And the total balance of the customers from Belgium?"</i> (only those customers)</li>
+</ul>
+
+<p>There is no limit in the number of records.</p>
+
+<h3 id="modifying-data-from-tools">Tools that modify data</h3>
+
+<p>By default a tool is read-only: any change it makes in the database is rolled back. Use 
+<code>modifiesData=true</code> for methods that modify data:</p>
+
+<pre><code class="language-java">@ChatTool(value="Applies a discount to the invoice", modifiesData=true)
+public void applyDiscount(BigDecimal percentage) {
+    if (percentage.compareTo(new BigDecimal(50)) &gt; 0) {
+        throw new ValidationException("A discount greater than 50% is not allowed");
+    }
+    ...
+}</code></pre>
+
+<ul>
+	<li><i>"Apply a 50% discount to this invoice"</i></li>
+	<li><i>"Apply an 80% discount to this invoice"</i> (the chat explains that it is not allowed)</li>
+</ul>
+
+<p>In this case the changes are committed and the user interface is refreshed. These tools are 
+only available if <a href="#chatModifyDataAvailable"><i>chatModifyDataAvailable</i></a> is not 
+<i>false</i>. If the method throws an exception nothing is saved, and the chat explains the 
+error to the user.</p>
+
+<p><code>@Calculation</code> only works in the user interface, so your method has to calculate 
+and set the calculated values that it needs to store.</p>
+
+<h3 id="parameters-and-results">Parameters and results</h3>
+
+<p>The parameters of the method can be strings, numbers, booleans, dates 
+(<code>LocalDate</code>, <code>LocalDateTime</code> and <code>java.util.Date</code>), enums, 
+entities and collections of entities. A method with a parameter of any other type is not 
+available in the chat, and a warning is written in the log.</p>
+
+<p>The method can return a simple value, an entity, a collection, a <code>Map</code> or nothing. 
+From a collection of entities only the first 600 reach the chat.</p>
+
+<p>A tool is only available to users with access to the module of its entity.</p>
+
+<h3 id="parameter-names">Parameter names</h3>
+
+<p>Compile your application with the <code>-parameters</code> option, so the AI sees the real 
+names of the parameters (<i>from</i> and <i>to</i>) instead of <i>arg0</i> and <i>arg1</i>. 
+Projects created with a version prior to 8.1 need to add this to the <i>pom.xml</i>, inside 
+<code>&lt;build&gt;&lt;plugins&gt;</code>:</p>
+
+<pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+    &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+    &lt;configuration&gt;
+        &lt;parameters&gt;true&lt;/parameters&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
 
 <h2 id="setup">Setup</h2>
 

@@ -316,18 +316,18 @@ Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede
 - Resultado: no se añade la regla 8 al system prompt.
 
 ### Fase 6: documentación y cierre
-- [ ] Sección "Business tools with @ChatTool (new in v8.1)" / "Herramientas de negocio con @ChatTool
+- [x] Sección "Custom tools with @ChatTool (new in v8.1)" / "Herramientas personalizadas con @ChatTool
       (nuevo en v8.1)" en `ai-chat_en.html` y `ai-chat_es.html`, siguiendo el formato de las secciones
       v8.1 existentes. Revisar si la referencia de anotaciones de la doc debe incluirla también.
-- [ ] En esa sección, explicar que hay que compilar con `-parameters` para que el LLM vea los nombres
+- [x] En esa sección, explicar que hay que compilar con `-parameters` para que el LLM vea los nombres
       reales de los parámetros, con el fragmento de `maven-compiler-plugin` para añadir al `pom.xml`.
       Así lo sabe quien empezó con una versión anterior y conserva el `pom.xml` original.
-- [ ] En esa sección, advertir del coste de los métodos de instancia: el LLM puede llamarlos registro a
+- [x] En esa sección, advertir del coste de los métodos de instancia: el LLM puede llamarlos registro a
       registro (con 11 productos hizo 55 llamadas); con cientos sería lento y caro. Recomendar métodos
       estáticos para rankings y totales.
-- [ ] Añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (D1).
-- [ ] Entrada en `openxava/changelog.txt`.
-- [ ] Revisar si el inductor `chat_welcome` debe mencionarlo (probablemente no: depende de cada app).
+- [x] Añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (D1).
+- [x] Entrada en `openxava/changelog.txt`.
+- [x] Revisar si el inductor `chat_welcome` debe mencionarlo: no, depende de cada app.
 - [ ] Suite de chattest y openxavatest en verde.
 
 ## Decisiones

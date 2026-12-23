@@ -1,4 +1,5 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- FASE 6.
+- Probar un arquetipo, para asegurarnos que el cambio no lo rompe.
+- Estamos lanzando openxavatest, anotar el resultado.
