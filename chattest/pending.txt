@@ -1,7 +1,6 @@
 Pending @ChatTool (for Humans): TMR
 -----------------------------------
 
-- Mezclar desde master.
 - ChatTest completa.
 - Probar los prompts a mano en castellano.
 - FASE 6.
