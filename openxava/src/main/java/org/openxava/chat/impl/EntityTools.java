@@ -824,6 +824,9 @@ public class EntityTools extends BaseEntityTools {
 				else if (isDate(metaProperty)) {
 					condition = toDateLiteralsForProperty(condition, property, metaProperty.isDateTimeType());
 				}
+				else if (String.class.equals(metaProperty.getType())) {
+					condition = ignoreCaseInLikeForProperty(condition, property);
+				}
 			} catch (Exception ex) {
 				// Unknown property, leave condition unchanged
 			}
@@ -842,6 +845,11 @@ public class EntityTools extends BaseEntityTools {
 	private boolean isBoolean(MetaProperty p) {
 		Class<?> type = p.getType();
 		return type != null && (boolean.class.equals(type) || Boolean.class.equals(type));
+	}
+	
+	private String ignoreCaseInLikeForProperty(String condition, String property) {
+		String regex = "(\\$\\{" + Pattern.quote(property) + "\\})(\\s+(?:not\\s+)?like\\s+)('(?:[^']|'')*')";
+		return Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(condition).replaceAll("upper($1)$2upper($3)");
 	}
 	
 	private String removeQuotesForProperty(String condition, String property) {

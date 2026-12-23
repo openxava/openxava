@@ -1032,6 +1032,18 @@ public class ChatTest extends WebDriverTestBase {
         assertChatToolModifiesData();
         assertChatToolEntityParameter();
         assertChatToolCurrentList();
+        assertChatToolConditionIgnoresCase();
+    }
+    
+    private void assertChatToolConditionIgnoresCase() throws Exception {
+        goModule("Customer");
+        clickNewConversation();
+        
+        // The country is stored as "Spain", the condition must match it ignoring case, as the list filter does
+        sendChatMessage("What is the total balance of the customers whose country contains 'spa'?");
+        String response = waitForChatResponse();
+        
+        assertResponseContainsAmount(response, "68151.18", "total balance");
     }
     
     private void assertChatToolInstanceMethod() throws Exception {
