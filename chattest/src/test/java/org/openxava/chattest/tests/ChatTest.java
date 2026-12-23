@@ -351,7 +351,7 @@ public class ChatTest extends WebDriverTestBase {
         
         clickNewConversation();
         
-        sendChatMessage("What is the product that has been invoiced the most in all history? Inform me only of the product description and the total number of units sold.");
+        sendChatMessage("What is the product that has been invoiced the most in all history? Inform me only of the product description and the total number of units invoiced.");
         response = waitForChatResponse();
         assertTrue("Response should contain 'Aprende OpenXava con ejemplos', but was: " + response, response.contains("Aprende OpenXava con ejemplos"));
         assertTrue("Response should contain '142', but was: " + response, response.contains("142"));

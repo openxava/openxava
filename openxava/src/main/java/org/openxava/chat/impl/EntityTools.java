@@ -375,7 +375,7 @@ public class EntityTools extends BaseEntityTools {
 				String comparatorValue = null;
 				if (comparator != null && !comparator.isEmpty()) {
 					comparatorValue = mapComparator(comparator);
-					if (!prop.isDateType() && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
+					if (!(isDate(prop) && prop.isDateType()) && (Tab.YEAR_COMPARATOR.equals(comparatorValue) ||
 							Tab.MONTH_COMPARATOR.equals(comparatorValue) ||
 							Tab.YEAR_MONTH_COMPARATOR.equals(comparatorValue))) {
 						log.debug("[DEBUG] Ignoring comparator " + comparatorValue + " for non-date property " + propertyName);

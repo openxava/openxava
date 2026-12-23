@@ -21,7 +21,6 @@ import org.openxava.util.XavaResources;
 import com.openxava.naviox.impl.MetaModuleFactory;
 
 import dev.langchain4j.memory.ChatMemory;
-import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.SystemMessage;
@@ -89,7 +88,7 @@ public class ChatServiceImpl implements IChatService {
 				
 				// Create chat memory for this session (keeps last 50 messages)
 				// 50 messages to prevent tool calls with large responses from displacing the original question
-				ChatMemory chatMemory = MessageWindowChatMemory.withMaxMessages(50);
+				ChatMemory chatMemory = new TurnChatMemory(50);
 				chatMemories.put(sessionId, chatMemory);
 				
 				// Create assistant with generic tools and memory

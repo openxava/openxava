@@ -322,6 +322,9 @@ Experimento para decidir si la regla 8 (§9) hace falta. Una regla de más puede
 - [ ] En esa sección, explicar que hay que compilar con `-parameters` para que el LLM vea los nombres
       reales de los parámetros, con el fragmento de `maven-compiler-plugin` para añadir al `pom.xml`.
       Así lo sabe quien empezó con una versión anterior y conserva el `pom.xml` original.
+- [ ] En esa sección, advertir del coste de los métodos de instancia: el LLM puede llamarlos registro a
+      registro (con 11 productos hizo 55 llamadas); con cientos sería lento y caro. Recomendar métodos
+      estáticos para rankings y totales.
 - [ ] Añadir `-parameters` al `maven-compiler-plugin` de los arquetipos (D1).
 - [ ] Entrada en `openxava/changelog.txt`.
 - [ ] Revisar si el inductor `chat_welcome` debe mencionarlo (probablemente no: depende de cada app).
