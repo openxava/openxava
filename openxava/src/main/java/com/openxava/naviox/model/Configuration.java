@@ -122,6 +122,12 @@ public class Configuration implements java.io.Serializable {
 	@LabelFormat(LabelFormatType.NORMAL)
 	private boolean autoGenerateAPI;
 
+	/** @since 8.1 */
+	@Convert(converter = org.openxava.jpa.converters.YesNoConverter.class)
+	@Column(length=1, nullable=false) @org.hibernate.annotations.ColumnDefault("'N'")
+	@LabelFormat(LabelFormatType.NORMAL)
+	private boolean publishOpenAPI;
+
 	/** @since 8.0 */
 	@Column(length=500)
 	@LabelFormat(LabelFormatType.NORMAL)
@@ -322,6 +328,21 @@ public class Configuration implements java.io.Serializable {
 	/** @since 8.0 */
 	public void setAutoGenerateAPI(boolean autoGenerateAPI) {
 		this.autoGenerateAPI = autoGenerateAPI;
+	}
+
+	/**
+	 * Whether the OpenAPI specification and Swagger UI of the REST API are published.
+	 * Only takes effect if <code>autoGenerateAPI</code> is true.
+	 *
+	 * @since 8.1
+	 */
+	public boolean isPublishOpenAPI() {
+		return publishOpenAPI;
+	}
+
+	/** @since 8.1 */
+	public void setPublishOpenAPI(boolean publishOpenAPI) {
+		this.publishOpenAPI = publishOpenAPI;
 	}
 
 	/**
