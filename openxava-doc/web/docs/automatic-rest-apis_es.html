@@ -58,7 +58,8 @@
 
     <ul>
       <li>CRUD completo bajo URLs en plural, como <code>/api/customers</code>.</li>
-      <li>Una especificación OpenAPI 3 y un Swagger UI embebido en <code>/api/</code>.</li>
+      <li>Una especificación OpenAPI 3 y un Swagger UI embebido en <code>/api/</code>,
+      que puedes publicar o no.</li>
       <li>Autenticación JWT con los usuarios de XavaPro y las mismas
       restricciones de rol, módulo, acción y campo que la interfaz web.</li>
       <li>Paginación, ordenación por varias propiedades y operadores de filtro.</li>
@@ -79,8 +80,9 @@
 
     <p><img src="files/automatic-rest-apis_es010.png" alt="Autogenerar API en Configuración" title="Autogenerar API en Configuración"></p>
 
-    <p>Una vez marcada, todos los endpoints bajo <code>/api/</code> quedan
-    activos de inmediato. Si se desmarca, cualquier petición a
+    <p>Una vez marcada, los endpoints de login y de entidades bajo <code>/api/</code>
+    quedan activos de inmediato. Swagger UI y la especificación OpenAPI además
+    tienen que <a href="#documentacion-interactiva-swagger-ui">publicarse</a>. Si se desmarca, cualquier petición a
     <code>/api/*</code> recibe HTTP 404 con el cuerpo JSON
     <code>{"error":"API is disabled"}</code>.</p>
 
@@ -89,6 +91,16 @@
     <p>XavaPro incluye un explorador Swagger UI embebido y sin conexión
     que permite inspeccionar y probar interactivamente cada endpoint
     desde el navegador.</p>
+
+    <p>Desde la v8.1 Swagger UI y la especificación OpenAPI no se publican por
+    defecto. Para publicarlos, marca la casilla <i>Publicar OpenAPI</i> en el
+    módulo <i>Configuración</i> y pulsa <i>Grabar</i>:</p>
+
+    <p><img src="files/automatic-rest-apis_es015.png" alt="Publicar OpenAPI en Configuración" title="Publicar OpenAPI en Configuración"></p>
+
+    <p>Mientras esté desmarcada, Swagger UI y la especificación responden HTTP 404
+    con el cuerpo JSON <code>{"error":"OpenAPI is not published"}</code>, y el resto
+    de la API funciona con normalidad.</p>
 
     <p>Para abrir Swagger UI, usa esta URL:</p>
 
@@ -105,19 +117,19 @@
 
     <pre><code class="language-plaintext">GET /api/openapi.json</code></pre>
 
-    <p><strong>Nota de seguridad:</strong> <code>/api/</code> y
+    <p><strong>Nota de seguridad:</strong> cuando se publican, <code>/api/</code> y
     <code>/api/openapi.json</code> son públicos: no piden JWT y
     describen todos los módulos que corresponden a una entidad.
-    Trátalo como parte de la superficie de ataque en producción
-    (restringe el acceso de red, o deja la API desactivada hasta
-    que la necesites).</p>
+    Marca <i>Publicar OpenAPI</i> en desarrollo y déjala desmarcada en
+    producción. Si un integrador externo necesita la especificación, puedes
+    enviarle el fichero <code>openapi.json</code> en lugar de publicarlo.</p>
 
     <h2 id="autenticacion-y-seguridad">Autenticación y seguridad</h2>
 
     <h3 id="obtener-un-token-jwt">Obtener un token JWT</h3>
 
-    <p>Todos los endpoints de la API REST (excepto <code>/api/login</code>,
-    <code>/api/</code> y <code>/api/openapi.json</code>) están protegidos
+    <p>Todos los endpoints de la API REST (excepto <code>/api/login</code> y,
+    cuando se publican, Swagger UI y <code>/api/openapi.json</code>) están protegidos
     y exigen un JSON Web Token (JWT) en la cabecera HTTP
     <code>Authorization</code>.</p>
 
@@ -213,13 +225,13 @@
         <tr>
           <td><code>GET</code></td>
           <td><code>/api/openapi.json</code></td>
-          <td>Especificación OpenAPI 3.0 (pública)</td>
+          <td>Especificación OpenAPI 3.0 (pública, solo si se publica)</td>
           <td>200 OK</td>
         </tr>
         <tr>
           <td><code>GET</code></td>
           <td><code>/api/</code></td>
-          <td>Explorador interactivo Swagger UI (público)</td>
+          <td>Explorador interactivo Swagger UI (público, solo si se publica)</td>
           <td>200 OK</td>
         </tr>
         <tr>
@@ -265,7 +277,7 @@
     Los nombres que ya terminan en <code>s</code> (excepto
     <code>ss</code>) se dejan igual tras pasarlos a minúsculas.
     Si una URL generada te sorprende, consulta Swagger UI o
-    <code>/api/openapi.json</code> para ver la ruta exacta.</p>
+    <code>/api/openapi.json</code> (ambos tienen que estar publicados) para ver la ruta exacta.</p>
 
     <h3 id="obtener-una-lista">Obtener una lista</h3>
 
@@ -609,7 +621,7 @@ public class Invoice { ... }</code></pre>
         </tr>
         <tr>
           <td><code>404 Not Found</code></td>
-          <td>API desactivada, entidad u organización desconocida,
+          <td>API desactivada, OpenAPI no publicada, entidad u organización desconocida,
           id desconocido, o fila oculta por el
           <code>baseCondition</code> del tab.</td>
         </tr>
@@ -672,6 +684,9 @@ public class Invoice { ... }</code></pre>
       </tbody>
     </table>
 
+    <p>La opción <i>Publicar OpenAPI</i> se aplica también al Swagger UI y a la
+    especificación de las organizaciones.</p>
+
     <p>Autentícate contra la organización y llama después a ese
     mismo espacio de nombres. El JWT no lleva la organización:
     el tenant se elige por la URL. Usa un token obtenido de
@@ -729,8 +744,9 @@ public class Invoice { ... }</code></pre>
       sobrevivan a los reinicios del servidor.</li>
       <li>Crea un rol dedicado <i>api</i> solo con los módulos,
       acciones y campos que cada consumidor necesita.</li>
-      <li>Recuerda que Swagger UI y <code>/api/openapi.json</code>
-      son públicos y exponen el modelo.</li>
+      <li>Deja <i>Publicar OpenAPI</i> desmarcada, porque Swagger UI y
+      <code>/api/openapi.json</code> son públicos y exponen el modelo. Compruébalo
+      después de copiar una base de datos de otro entorno.</li>
       <li>Configura <i>Orígenes permitidos para API</i> solo
       para los frontends que deban llamar a la API desde un
       navegador. No uses <code>*</code> si esos clientes envían
