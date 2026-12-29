@@ -58,7 +58,8 @@
 
     <ul>
       <li>Full CRUD under plural URLs such as <code>/api/customers</code>.</li>
-      <li>An OpenAPI 3 specification and an embedded Swagger UI at <code>/api/</code>.</li>
+      <li>An OpenAPI 3 specification and an embedded Swagger UI at <code>/api/</code>,
+      which you can publish or not.</li>
       <li>JWT authentication using XavaPro users, plus the same role, module,
       action, and field restrictions as the web UI.</li>
       <li>Pagination, multi-property sorting, and filter operators.</li>
@@ -79,8 +80,9 @@
 
     <p><img src="files/automatic-rest-apis_en010.png" alt="Auto generate API in Configuration" title="Auto generate API in Configuration"></p>
 
-    <p>Once checked, all endpoints under the <code>/api/</code> path become active
-    immediately. If unchecked, any incoming request to <code>/api/*</code> receives
+    <p>Once checked, the login and entity endpoints under the <code>/api/</code> path
+    become active immediately. Swagger UI and the OpenAPI specification also need
+    to be <a href="#interactive-documentation-swagger-ui">published</a>. If unchecked, any incoming request to <code>/api/*</code> receives
     an HTTP 404 response with a JSON body <code>{"error":"API is disabled"}</code>.</p>
 
     <h2 id="interactive-documentation-swagger-ui">Interactive documentation (Swagger UI)</h2>
@@ -88,6 +90,16 @@
     <p>XavaPro includes an embedded, offline Swagger UI explorer that allows
     you to inspect and interactively test every available endpoint directly
     from your browser.</p>
+
+    <p>Since v8.1 Swagger UI and the OpenAPI specification are not published by
+    default. To publish them, check the <i>Publish OpenAPI</i> checkbox in the
+    <i>Configuration</i> module and click <i>Save</i>:</p>
+
+    <p><img src="files/automatic-rest-apis_en015.png" alt="Publish OpenAPI in Configuration" title="Publish OpenAPI in Configuration"></p>
+
+    <p>While unchecked, Swagger UI and the specification return an HTTP 404 response
+    with a JSON body <code>{"error":"OpenAPI is not published"}</code>, and the rest
+    of the API works as usual.</p>
 
     <p>To access Swagger UI, open the following URL in your browser:</p>
 
@@ -104,19 +116,20 @@
 
     <pre><code class="language-plaintext">GET /api/openapi.json</code></pre>
 
-    <p><strong>Security note:</strong> <code>/api/</code> and
+    <p><strong>Security note:</strong> when published, <code>/api/</code> and
     <code>/api/openapi.json</code> are public: they do not require a JWT and
-    they describe every module that maps to an entity. Treat that as part of
-    your attack surface in production (restrict network access, or keep the
-    API disabled until you need it).</p>
+    they describe every module that maps to an entity. Check <i>Publish OpenAPI</i>
+    in development and leave it unchecked in production. If an external integrator
+    needs the specification, you can send them the <code>openapi.json</code> file
+    instead of publishing it.</p>
 
     <h2 id="authentication-and-security">Authentication and security</h2>
 
     <h3 id="obtaining-a-jwt-token">Obtaining a JWT token</h3>
 
-    <p>All REST API endpoints (except <code>/api/login</code>, <code>/api/</code>,
-    and <code>/api/openapi.json</code>) are protected and require a JSON Web
-    Token (JWT) passed in the <code>Authorization</code> HTTP header.</p>
+    <p>All REST API endpoints (except <code>/api/login</code> and, when published,
+    Swagger UI and <code>/api/openapi.json</code>) are protected and require a JSON
+    Web Token (JWT) passed in the <code>Authorization</code> HTTP header.</p>
 
     <p>The login authenticates against the <strong>native XavaPro users</strong>
     (the same accounts and passwords as the web interface). Single sign-on
@@ -208,13 +221,13 @@
         <tr>
           <td><code>GET</code></td>
           <td><code>/api/openapi.json</code></td>
-          <td>OpenAPI 3.0 specification (public)</td>
+          <td>OpenAPI 3.0 specification (public, only if published)</td>
           <td>200 OK</td>
         </tr>
         <tr>
           <td><code>GET</code></td>
           <td><code>/api/</code></td>
-          <td>Interactive Swagger UI explorer (public)</td>
+          <td>Interactive Swagger UI explorer (public, only if published)</td>
           <td>200 OK</td>
         </tr>
         <tr>
@@ -259,7 +272,7 @@
     <code>/api/invoices</code>. Names that already end in
     <code>s</code> (except <code>ss</code>) are left as-is after lowercasing.
     If a generated URL surprises you, check Swagger UI or
-    <code>/api/openapi.json</code> for the exact path.</p>
+    <code>/api/openapi.json</code> (both need to be published) for the exact path.</p>
 
     <h3 id="retrieving-a-list">Retrieving a list</h3>
 
@@ -490,20 +503,113 @@ Link: &lt;http://localhost:8080/yourapp/api/customers?page=1&size=10&gt;; rel="f
     <pre><code class="language-bash">curl -X GET "http://localhost:8080/yourapp/api/customers?address.city_like=Val*&creditLimit_gte=10000&sort=-creditLimit" \
   -H "Authorization: Bearer $TOKEN"</code></pre>
 
+    <p>A parameter without an operator suffix, an unknown field, an invalid
+    numeric or date value, or <code>_like</code> on a non-string field, returns
+    HTTP 400.</p>
+
     <h2 id="associations-and-element-collections">Associations and element collections</h2>
 
-    <p>The automatic API serializes references and embedded collections naturally into JSON:</p>
+    <p>The automatic API only serializes some associations into JSON:</p>
 
     <ul>
-      <li><strong>Embedded objects and references:</strong> Objects annotated with
-      <code>@Embedded</code> or <code>@ManyToOne</code> are serialized as nested JSON
-      objects containing their properties and primary key.</li>
-      <li><strong>Element collections:</strong> Collections annotated with
-      <code>@ElementCollection</code> are automatically serialized as nested JSON
-      arrays of objects and can be created or updated directly within the parent payload.</li>
-      <li><strong>Binary data:</strong> Binary properties (such as photos or
+      <li><strong>Embedded objects (<code>@Embedded</code>):</strong> They are
+      serialized as nested JSON objects with all their properties. Calculated
+      members such as <code>asString</code> can appear too.</li>
+      <li><strong>References (<code>@ManyToOne</code>):</strong> They are
+      serialized as nested objects that contain <em>only the primary key
+      fields</em> of the referenced entity (for example
+      <code>"customer": { "number": 1 }</code>), not the whole related record.
+      To assign a reference in <code>POST</code> or <code>PUT</code>, send that
+      same key-only object.</li>
+      <li><strong>Element collections (<code>@ElementCollection</code>):</strong>
+      They are serialized as nested JSON arrays and can be created or updated
+      within the payload of the parent.</li>
+      <li><strong><code>@OneToMany</code> and <code>@ManyToMany</code>:</strong>
+      They are not included in the JSON and cannot be written through the parent
+      entity. Manage those rows through their own entity endpoints.</li>
+      <li><strong>Binary data:</strong> <code>byte[]</code> properties (photos,
       attachments) are encoded as Base64 strings.</li>
+      <li><strong>Coordinates:</strong> Properties annotated with
+      <code>@Coordinates</code> are exchanged as strings like
+      <code>"40.0, -3.0"</code>.</li>
     </ul>
+
+    <p>Example creating a country together with its
+    <code>@ElementCollection</code> of languages:</p>
+
+    <pre><code class="language-bash">curl -X POST "http://localhost:8080/yourapp/api/countries" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "XY",
+    "name": "Test Country",
+    "population": 12345,
+    "languages": [
+      { "code": "l1", "name": "Language 1", "speakers": 100 },
+      { "code": "l2", "name": "Language 2", "speakers": 200 }
+    ]
+  }'</code></pre>
+
+    <h2 id="tab-base-conditions">Tab base conditions</h2>
+
+    <p>List and item endpoints use the default <code>@Tab</code> of the
+    module. If that tab defines a <code>baseCondition</code>, the API applies
+    it everywhere, not only in the list.</p>
+
+    <p>For example, with:</p>
+
+    <pre><code class="language-java">@Tab(baseCondition = "deleted = false")
+public class Invoice { ... }</code></pre>
+
+    <p>logically deleted invoices do not appear in
+    <code>GET /api/invoices</code>.
+    <code>GET</code>, <code>PUT</code>, and <code>DELETE</code> by id of those
+    rows also return HTTP 404, as if the record did not exist. In this way the
+    API matches what the user sees in the web list.</p>
+
+    <h2 id="http-errors">HTTP errors</h2>
+
+    <p>Error responses use <code>Content-Type: application/json</code> and a
+    body of the form <code>{"error":"..."}</code>.</p>
+
+    <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+      <thead>
+        <tr style="background-color: #f2f2f2;">
+          <th>Status</th>
+          <th>When</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>400 Bad Request</code></td>
+          <td>Missing entity or id in the path, unknown query parameter,
+          unknown filter or sort field, invalid value, or <code>_like</code>
+          on a non-string field.</td>
+        </tr>
+        <tr>
+          <td><code>401 Unauthorized</code></td>
+          <td>Missing, invalid, or expired token, inactive user, or wrong
+          login credentials.</td>
+        </tr>
+        <tr>
+          <td><code>403 Forbidden</code></td>
+          <td>The user has no access to the module, the module is read-only
+          for a write method, or the required action (<code>new</code>,
+          <code>save</code>, <code>delete</code>) is not allowed.</td>
+        </tr>
+        <tr>
+          <td><code>404 Not Found</code></td>
+          <td>API disabled, OpenAPI not published, unknown entity or
+          organization, unknown id, or row hidden by the
+          <code>baseCondition</code> of the tab.</td>
+        </tr>
+        <tr>
+          <td><code>500 Internal Server Error</code></td>
+          <td>Validation failures and unexpected server errors. The
+          <code>error</code> field contains the exception message.</td>
+        </tr>
+      </tbody>
+    </table>
 
     <h2 id="audit-trail-and-email-notifications">Audit trail and email notifications</h2>
 
@@ -550,6 +656,9 @@ Link: &lt;http://localhost:8080/yourapp/api/customers?page=1&size=10&gt;; rel="f
         </tr>
       </tbody>
     </table>
+
+    <p>The <i>Publish OpenAPI</i> option also applies to the Swagger UI and the
+    specification of the organizations.</p>
 
     <p>Authenticate against the organization and then call that same
     namespace. The JWT does not carry the organization: the tenant is
@@ -600,8 +709,9 @@ Link: &lt;http://localhost:8080/yourapp/api/customers?page=1&size=10&gt;; rel="f
       characters so tokens survive server restarts.</li>
       <li>Create a dedicated <i>api</i> role with only the modules, actions,
       and fields each consumer needs.</li>
-      <li>Remember that Swagger UI and <code>/api/openapi.json</code> are
-      public and expose the model.</li>
+      <li>Leave <i>Publish OpenAPI</i> unchecked, because Swagger UI and
+      <code>/api/openapi.json</code> are public and expose the model. Verify it
+      after copying a database from another environment.</li>
       <li>Configure <i>Api allowed origins</i> only for the frontends that
       must call the API from a browser. Do not use <code>*</code> if those
       clients send cookies or other credentials.</li>
