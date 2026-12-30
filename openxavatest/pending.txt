@@ -1,0 +1,10 @@
+Pending PersistenceContest (for Humans)
+---------------------------------------
+
+- TMR EM QUEDÉ POR AQUÍ. TENGO EL PLAN HECHO. SOLO EL PLAN.
+    TMR EL LLM DECIDIÓ POR CUENTA PROPIA IMPLEMENTARLO TODAS LAS FASES DE UN TIRÓN.
+    TMR COMO REACCIÓN BORRÉ TODO EL CÓDIGO GENERADO. PORQUE QUIERO
+    TMR HACER UNA REVISIÓN PUNTO A PUNTO.
+- static solo para entidades.
+- FASE 0.
+- Las etiquetas y mensajes nuevos tienen que estar en los idiomas soportados al 100%.
