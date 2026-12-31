@@ -2,4 +2,8 @@ Pending PersistenceContest (for Humans)
 ---------------------------------------
 
 - FASE 0.
+- FASE 1.
+- FASE 2.
+- Verificar punto que falta en FASE 0.
+- FASE 3.
 - Las etiquetas y mensajes nuevos tienen que estar en los idiomas soportados al 100%.

@@ -139,7 +139,7 @@ Hay que respetar un `ConstraintValidatorFactory` que la aplicación tenga config
 
 Es el punto más delicado: `em` no puede ser `null` en un `new Invoice()`.
 
-**En la aplicación web.** `NaviOXFilter.doFilter()` llama a `Initializer.init()`, cuya implementación predeterminada pide las clases gestionadas y crea la factoría antes de ejecutar acciones. Un `initializerProviderClass` propio podría no hacerlo, así que hay que comprobarlo con XavaPro.
+**En la aplicación web.** `NaviOXFilter.doFilter()` llama a `Initializer.init()`, cuya implementación predeterminada pide las clases gestionadas y crea la factoría. El filtro no cubre `/xava/*`, por donde se ejecutan las acciones, así que depende de que antes se haya cargado una página o se haya usado JPA. Un `initializerProviderClass` propio podría no hacerlo, así que hay que comprobarlo con XavaPro.
 
 **En JUnit.** Este test fallaría, porque `setPersistenceUnit()` no siempre crea la factoría:
 
@@ -184,11 +184,11 @@ Cada fase termina con `mvn compile`. Los tests los ejecuta Javier desde el IDE, 
 
 Código desechable para responder a:
 
-- [ ] ¿Hibernate y Envers ignoran el campo `static` anotado?
-- [ ] ¿Qué error da Hibernate con el campo sin `static`?
-- [ ] ¿Está inyectado `em` antes de la primera acción en Tomcat embebido, WAR, Spring Boot y XavaPro?
-- [ ] ¿Forzar la inyección en `setPersistenceUnit()` rompe o ralentiza los tests actuales, sobre todo los multiesquema?
-- [ ] ¿Funciona `jakarta.persistence.validation.factory` con la configuración actual?
+- [x] ¿Hibernate y Envers ignoran el campo `static` anotado? **Sí**, en `@Entity`, `@Embeddable` y `@MappedSuperclass`, sin columnas nuevas. `getManagedTypes()` devuelve los tres.
+- [x] ¿Qué error da Hibernate con el campo sin `static`? Con acceso por campo, `Could not determine recommended JdbcType for Java type 'jakarta.persistence.EntityManager'`, sin clase ni campo. Con acceso por propiedad o `transient` la factoría se crea, y debe fallar nuestra validación.
+- [ ] ¿Está inyectado `em` antes de la primera acción en Tomcat embebido, WAR, Spring Boot y XavaPro? Solo revisado en el código (apartado 3.4). Falta probarlo arrancando, y XavaPro.
+- [x] ¿Forzar la inyección en `setPersistenceUnit()` rompe o ralentiza los tests actuales? Según el código, con `hibernate.default_schema` el método ya crea una factoría, y la inyección al crearla la cubre. Sin él (`companyA`, `companyB`) se adelanta la creación. No medido.
+- [x] ¿Funciona `jakarta.persistence.validation.factory`? **Sí**, al guardar. La factoría de `validation.xml` se puede envolver, obteniendo su nombre con `getBootstrapConfiguration()`.
 
 **Criterio de parada:** si no se puede garantizar `em` en entidades creadas con `new`, tanto en web como en JUnit, no se sigue y nos quedamos con `XPersistence`.
 
