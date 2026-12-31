@@ -194,8 +194,8 @@ Código desechable para responder a:
 
 ### Fase 1. Núcleo
 
-- [ ] Tests unitarios de `PersistenceContextInjector`.
-- [ ] Proxy, inyección, validaciones y mensajes.
+- [x] Tests unitarios de `PersistenceContextInjector`. `PersistenceContextInjectorTest` en `byfeature`, sin base de datos.
+- [x] Proxy, inyección, validaciones y mensajes. `org.openxava.jpa.impl.PersistenceContextInjector`. Mensajes en los 14 idiomas; ja, zh y ru estan en ingles, pendientes de traduccion real.
 
 ### Fase 2. Entidades
 
